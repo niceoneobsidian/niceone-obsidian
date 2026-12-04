@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
-from collections.abc import Mapping
 from typing import Any
 
 from ois.infrastructure.source_adapters.base import AdapterResult, SourceAdapterRegistry
@@ -33,11 +33,16 @@ def notion_provider_config_from_environment() -> NotionProviderConfig:
         return os.getenv(name, "false").strip().lower() in {"1", "true", "yes", "on"}
 
     certificate_status = "DISABLED_GATED"
-    certificate_path = Path(__file__).resolve().parents[3] / "config" / "integration-provider-certificate.json"
+    certificate_path = (
+        Path(__file__).resolve().parents[3]
+        / "config"
+        / "integration-provider-certificate.json"
+    )
     try:
         certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
         provider = next(
-            item for item in certificate.get("providers", [])
+            item
+            for item in certificate.get("providers", [])
             if item.get("id") == NOTION_PROVIDER_ID
         )
         certificate_status = str(provider.get("status", "DISABLED_GATED"))
