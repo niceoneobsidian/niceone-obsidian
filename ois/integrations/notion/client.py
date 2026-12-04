@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from ois.infrastructure.source_gateway.gateway import SourceGateway
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.kernel.types import SideEffectLevel
 
+from .approval import NotionApprovalVerifier
 from .contracts import (
     NOTION_PROVIDER_ID,
     NotionApiResponse,
@@ -122,6 +124,7 @@ class NotionApiClient:
         auth_manager: CredentialAuthManager | None = None,
         gateway: SourceGateway | None = None,
         transport: NotionTransport | None = None,
+        approval_verifier: NotionApprovalVerifier | None = None,
         sleep: Callable[[float], None] = default_sleep,
     ) -> None:
         parsed = urlsplit(config.api_base_url)
@@ -134,6 +137,7 @@ class NotionApiClient:
         self._config = config
         self._auth_manager = auth_manager
         self._gateway = gateway
+        self._approval_verifier = approval_verifier
         self._transport = transport or UrllibNotionTransport()
         self._sleep = sleep
 
@@ -151,11 +155,17 @@ class NotionApiClient:
     ) -> NotionApiResponse:
         if not self._config.enabled:
             raise PermissionError("Notion provider is disabled")
-        if operation.side_effects is not SideEffectLevel.NONE:
-            raise PermissionError(
-                "Notion mutations are unavailable until the OIS approval verifier is integrated"
-            )
-        if not self._config.read_enabled:
+        is_mutation = operation.side_effects is not SideEffectLevel.NONE
+        if is_mutation:
+            if not self._config.write_enabled:
+                raise PermissionError("Notion write access is disabled")
+            if not operation.requires_approval or not operation.read_back:
+                raise PermissionError("Notion mutation contract is missing approval/read-back gates")
+            if not context.approval_ref:
+                raise PermissionError("Notion mutation requires an approval reference")
+            if self._approval_verifier is None:
+                raise PermissionError("Notion approval verifier is not configured")
+        elif not self._config.read_enabled:
             raise PermissionError("Notion read access is disabled")
         if self._config.scope is not None:
             self._config.scope.assert_matches(context.tenant_id, context.workspace_id)
@@ -188,6 +198,35 @@ class NotionApiClient:
             if body is not None
             else b""
         )
+        if is_mutation:
+            target_resource_id = self._target_resource_id(
+                resource=resource,
+                path_params=path_params or {},
+                body=body,
+            )
+            if not target_resource_id:
+                raise PermissionError("Notion mutation approval must bind a target resource")
+            payload_sha256 = self._payload_digest(
+                operation=operation,
+                context=context,
+                target_resource_id=target_resource_id,
+                path_params=path_params or {},
+                query=query or {},
+                body=body,
+                raw_body=raw_body,
+            )
+            approved = self._approval_verifier.verify_and_consume(
+                approval_id=context.approval_ref or "",
+                tenant_id=context.tenant_id,
+                workspace_id=context.workspace_id,
+                operation=operation,
+                resource_id=target_resource_id,
+                payload_sha256=payload_sha256,
+            )
+            if approved is not True:
+                raise PermissionError(
+                    "Notion mutation approval is invalid, stale, mismatched or consumed"
+                )
         auth_request = AuthRequest(
             method=operation.method,
             url=url,
@@ -256,6 +295,58 @@ class NotionApiClient:
         if last_response is not None:
             return self._normalize_response(last_response)
         raise RuntimeError("Notion request ended without a response")
+
+    @staticmethod
+    def _target_resource_id(
+        *,
+        resource: NotionResourceRef | None,
+        path_params: Mapping[str, str],
+        body: Mapping[str, Any] | None,
+    ) -> str | None:
+        if resource is not None:
+            return resource.resource_id
+        if path_params:
+            return next(iter(path_params.values()))
+        parent = body.get("parent") if isinstance(body, Mapping) else None
+        if isinstance(parent, Mapping):
+            for key in ("page_id", "data_source_id", "database_id", "block_id"):
+                if parent.get(key):
+                    return str(parent[key])
+        return None
+
+    @staticmethod
+    def _payload_digest(
+        *,
+        operation: NotionOperationContract,
+        context: NotionOperationContext,
+        target_resource_id: str,
+        path_params: Mapping[str, str],
+        query: Mapping[str, object],
+        body: Mapping[str, Any] | None,
+        raw_body: bytes | None,
+    ) -> str:
+        body_digest = hashlib.sha256(raw_body).hexdigest() if raw_body is not None else None
+        canonical = {
+            "provider": NOTION_PROVIDER_ID,
+            "tenant_id": context.tenant_id,
+            "workspace_id": context.workspace_id,
+            "capability_id": operation.capability_id,
+            "operation_version": operation.version,
+            "method": operation.method,
+            "endpoint": operation.endpoint,
+            "target_resource_id": target_resource_id,
+            "path_params": dict(sorted(path_params.items())),
+            "query": query,
+            "body": body,
+            "raw_body_sha256": body_digest,
+        }
+        encoded = json.dumps(
+            canonical,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     @staticmethod
     def _format_endpoint(endpoint: str, path_params: Mapping[str, str]) -> str:
