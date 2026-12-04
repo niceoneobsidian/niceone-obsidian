@@ -18,6 +18,14 @@ from .approval import (
     PostgresNotionApprovalVerifier,
     create_notion_write_approval,
 )
+from .capabilities import (
+    ExecutionMetadataNotionContextResolver,
+    NotionOperationCapability,
+    NotionOperationContextResolver,
+    build_notion_runtime_capability_registry,
+    build_notion_spine,
+    submit_notion_operation,
+)
 from .contracts import (
     NOTION_API_VERSION,
     NOTION_PROVIDER_ID,
@@ -44,6 +52,12 @@ __all__ = [
     "NOTION_SOURCE_ID",
     "NOTION_SOURCE_SPEC",
     "NOTION_OPERATIONS",
+    "ExecutionMetadataNotionContextResolver",
+    "NotionOperationCapability",
+    "NotionOperationContextResolver",
+    "build_notion_runtime_capability_registry",
+    "build_notion_spine",
+    "submit_notion_operation",
     "NotionApiResponse",
     "NotionOperationContext",
     "NotionOperationContract",
