@@ -88,11 +88,11 @@
 - Test: `tests/integrations/notion/test_plugins.py`
 
 **Interfaces:**
-- `NotionAgentSkillsClient.list_plugins(...)`, `get_plugin_directory(plugin_id, ...)`, `get_skill_directory(skill_id, ...)`, `upload_skill(skill_id, archive, ...)`.
+- `NotionAgentSkillsClient.list_plugins(...)` (`GET /v1/ai/plugins`), `get_plugin_directory(plugin_id, ...)` (`GET /v1/ai/plugins/{id}`), `get_skill_directory(skill_id, ...)` (`GET /v1/ai/skills/{id}`), and `upload_skill(skill_id, archive, ...)` (`POST /v1/ai/skills/{id}/upload`). No plugin upload route is documented; uploads replace an existing Skills page and must be approval-gated.
 - `NotionPluginClient.list_plugins(...)`, `download_plugin(plugin_id, ...)`.
 - Consumes Task 1 and Task 2 client contracts.
 
-- [ ] Step 1: Write failing tests for plugin/skill response parsing, version IDs, signed URL expiry handling, archive size/type checks, safe extraction, path traversal rejection, required SKILL.md frontmatter and upload verification.
+- [ ] Step 1: Write failing tests for plugin/skill response parsing, version IDs, signed URL expiry handling, archive size/type checks (20 MiB upload maximum), safe extraction, path traversal rejection, required SKILL.md `name`/`description` frontmatter, exact approval gating for replacement, and version_id read-back verification.
 - [ ] Step 2: Run `pytest tests/integrations/notion/test_agent_skills.py tests/integrations/notion/test_plugins.py -q`; expected: FAIL.
 - [ ] Step 3: Implement the official Agent Skills API routes, archive handling and explicit version contract. Do not infer upload success from HTTP 200 alone.
 - [ ] Step 4: Run the same test command; expected: PASS.
