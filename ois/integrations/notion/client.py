@@ -274,6 +274,7 @@ class NotionApiClient:
                 expected_provider=NOTION_PROVIDER_ID,
             )
         if is_mutation:
+            assert self._approval_verifier is not None
             approved = self._approval_verifier.verify_and_consume(
                 approval_id=context.approval_ref or "",
                 tenant_id=context.tenant_id,
