@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Protocol
 
+from ois.infrastructure.source_adapters.base import SourceAdapter
+from ois.infrastructure.source_gateway.contracts import SourceSpec
 from ois.infrastructure.source_gateway.credentials import TenantScope
 from ois.kernel.types import RiskLevel, SideEffectLevel
 
@@ -18,6 +20,26 @@ NOTION_PROVIDER_ID = "notion"
 NOTION_SOURCE_ID = "notion.api.workspace"
 NOTION_API_VERSION = "2026-12-01"
 NOTION_API_BASE_URL = "https://api.notion.com"
+
+NOTION_SOURCE_SPEC = SourceSpec(
+    source_id=NOTION_SOURCE_ID,
+    provider=NOTION_PROVIDER_ID,
+    protocol="rest",
+    version=NOTION_API_VERSION,
+    capabilities=(
+        "notion.workspace.search",
+        "notion.pages.read",
+        "notion.blocks.read",
+        "notion.data_sources.read",
+        "notion.skills.read",
+        "notion.plugins.read",
+        "notion.pages.write",
+        "notion.blocks.write",
+        "notion.data_sources.write",
+        "notion.skills.write",
+    ),
+    enabled=False,
+)
 
 
 @dataclass(frozen=True)
@@ -176,6 +198,12 @@ class NotionApiResponse:
         if self.retry_after_seconds is not None and self.retry_after_seconds < 0:
             raise ValueError("retry_after_seconds cannot be negative")
         object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
+
+
+class NotionWorkspaceSourceAdapter(SourceAdapter, Protocol):
+    """OIS evidence-ingestion adapter contract for a Notion workspace source."""
+
+    source_id: str
 
 
 class NotionProviderAdapter(Protocol):
