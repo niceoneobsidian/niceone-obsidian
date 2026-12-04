@@ -141,7 +141,8 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
             "POLICY": ConformanceEvidence(
                 "UNKNOWN",
                 note=(
-                    "Kernel capability execution and exact approval verification remain in progress."
+                    "Kernel capability execution and exact approval "
+                    "verification remain in progress."
                 ),
             ),
             "RATE LIMIT": ConformanceEvidence(
@@ -161,7 +162,8 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
             "IDEMPOTENCY": ConformanceEvidence(
                 "UNKNOWN",
                 note=(
-                    "External mutation idempotency and ambiguous-outcome reconciliation remain gated."
+                    "External mutation idempotency and ambiguous-outcome "
+                    "reconciliation remain gated."
                 ),
             ),
             "EVENTS": ConformanceEvidence(
