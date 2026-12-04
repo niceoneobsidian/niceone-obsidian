@@ -131,17 +131,26 @@ Each registered tool contract and capability contract must agree on permissions,
 7. Normalize provider errors without logging credentials, authorization headers, raw secret-bearing payloads or signed download URLs.
 8. Preserve provider request IDs and rate-limit metadata in redacted evidence.
 
-The first implementation uses the repository's existing standard-library HTTP approach unless code inspection demonstrates a canonical shared transport. It does not add a new HTTP dependency without a measured requirement.
+The first implementation uses the repository's standard-library HTTP transport with redirect refusal, response-size bounds, opaque cursors, and redacted error contracts. API version 2026-12-01 introduces title-only page properties in Search/data-source Query unless `filter_properties` is supplied; Markdown defaults to v2; page Markdown edits use `update_content`; status group filters use `group_equals`/ `group_does_not_equal`; unknown response fields and cursor formats must remain forward-compatible. It does not add a new HTTP dependency without a measured requirement.
 
 ## 7. Agent Skills and Agent Plugins
 
-Implement a dedicated `NotionAgentSkillsClient` and `NotionPluginClient` using the official Agent Skills API contract. The operation set includes plugin listing, plugin-directory retrieval, individual skill-directory retrieval and skill upload to an existing Skills database page. Plugin/skill downloads are signed archive URLs: fetch promptly, validate size and archive structure, and never persist signed URLs in logs.
+Implement a dedicated `NotionAgentSkillsClient` and `NotionPluginClient` against the official Agent Skills API (all requests use `Notion-Version: 2026-12-01`):
+
+- `GET /v1/ai/plugins`: list plugin groups visible to the connection; the result includes tagged skill groups and untagged skills.
+- `GET /v1/ai/plugins/{id}`: retrieve a plugin directory as a temporary signed archive URL.
+- `GET /v1/ai/skills/{id}`: retrieve an individual skill directory as a temporary signed archive URL.
+- `POST /v1/ai/skills/{id}/upload`: upload a gzip-compressed tar archive into an existing Skills database page.
+
+There is no documented plugin-upload endpoint in this API. Plugin directory retrieval is read-only; upload operates on an individual existing skill page. The upload archive is limited to 20 MiB and must contain `SKILL.md` with `name` and `description` frontmatter at the root or one skill-named directory. Upload replaces the target page's title, Description, content and Files; treat it as a protected content replacement, not an append operation. The response includes `page_id` and `version_id`; retrieve the skill again and compare the version before reporting success.
+
+Plugin/skill downloads are signed archive URLs: fetch promptly, validate size and archive structure, and never persist signed URLs in logs.
 
 - Verify `version_id` and content hashes to avoid redundant downloads.
 - Validate `plugin.json`, `SKILL.md` frontmatter, directory layout and archive path traversal.
 - Enforce archive size limits and safe extraction.
 - Upload is a protected mutation: exact approval, no automatic retry on 504/ambiguous outcomes, then retrieve the skill and compare the returned `version_id`/content hash before reporting success.
-- If the endpoint's documented Notion-Version differs from the global REST version, encode an explicit endpoint-specific version contract and test it; do not silently downgrade the entire client.
+- The Agent Skills API explicitly requires version 2026-12-01. Treat that as the canonical API version; do not silently downgrade.
 
 The ChatGPT MCP `notion_upload_skill` tool is a host-side operation and is not the Public API adapter.
 
