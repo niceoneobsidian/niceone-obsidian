@@ -216,7 +216,12 @@ def test_api_client_rejects_wrong_payload_even_when_approval_exists():
         client.request(
             operation,
             context=context,
-            body={"parent": {"page_id": "parent-page"}, "properties": {"Name": {"title": [{"text": {"content": "changed"}}]}}},
+            body={
+                "parent": {"page_id": "parent-page"},
+                "properties": {
+                    "Name": {"title": [{"text": {"content": "changed"}}]}
+                },
+            },
         )
     assert transport.calls == []
 
