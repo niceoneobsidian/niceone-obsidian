@@ -148,3 +148,11 @@ def test_notion_registry_exposes_read_contracts_without_enabling_provider() -> N
     assert NOTION_SOURCE_SPEC.source_id == NOTION_SOURCE_ID
     assert NOTION_SOURCE_SPEC.enabled is False
     assert NOTION_API_VERSION == "2026-12-01"
+
+
+
+def test_provider_config_rejects_untrusted_api_origin_and_legacy_version() -> None:
+    with pytest.raises(ValueError, match="official HTTPS api.notion.com"):
+        NotionProviderConfig(api_base_url="https://example.com")
+    with pytest.raises(ValueError, match="pinned to 2026-12-01"):
+        NotionProviderConfig(api_version="2022-06-28")
