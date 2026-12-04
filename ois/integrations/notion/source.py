@@ -70,6 +70,7 @@ class NotionWorkspaceSource:
         gateway: SourceGateway,
         credential_id: str | None = None,
     ) -> AdapterResult:
+        credential_id = credential_id or os.getenv("NOTION_CREDENTIAL_REF")
         if not credential_id:
             raise PermissionError("Notion credential reference is required")
         client = NotionApiClient(config=self._config, gateway=gateway)
