@@ -2,11 +2,13 @@ import json
 
 import pytest
 
+from ois.infrastructure.source_gateway.auth import AuthRequest, AuthScheme
 from ois.infrastructure.source_gateway.credentials import (
     CredentialRef,
     InMemoryCredentialResolver,
 )
 from ois.infrastructure.source_gateway.gateway import SourceGateway
+from ois.infrastructure.source_gateway.credentials import TenantScope
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.client import (
     NotionApiClient,
@@ -226,3 +228,34 @@ def test_path_parameters_cannot_escape_endpoint():
     client = _client(FakeTransport([]))
     with pytest.raises(ValueError, match="invalid Notion path parameter"):
         client.request(_page_read(), context=_context(), path_params={"page_id": "../secret"})
+
+
+
+def test_source_gateway_rejects_wrong_provider_and_missing_connection_capability():
+    gateway = SourceGateway(
+        credentials=InMemoryCredentialResolver({"notion-token": "secret-token"})
+    )
+    request = AuthRequest(method="GET", url="https://api.notion.com/v1/pages/page-1")
+    credential = CredentialRef(
+        "notion-token",
+        "tenant-a",
+        "notion",
+        ("read_content",),
+    )
+    with pytest.raises(PermissionError, match="expected provider"):
+        gateway.authenticate_request(
+            request,
+            credential,
+            TenantScope("tenant-a", "workspace-a"),
+            AuthScheme.BEARER,
+            expected_provider="github",
+        )
+    with pytest.raises(PermissionError, match="missing required scopes"):
+        gateway.authenticate_request(
+            request,
+            credential,
+            TenantScope("tenant-a", "workspace-a"),
+            AuthScheme.BEARER,
+            required_scopes=("update_content",),
+            expected_provider="notion",
+        )
