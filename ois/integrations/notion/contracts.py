@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from ois.infrastructure.source_adapters.base import SourceAdapter
 from ois.infrastructure.source_gateway.contracts import SourceSpec
-from ois.infrastructure.source_gateway.credentials import TenantScope
+from ois.infrastructure.source_gateway.credentials import CredentialRef, TenantScope
 from ois.kernel.types import RiskLevel, SideEffectLevel
 
 NOTION_PROVIDER_ID = "notion"
@@ -111,21 +111,21 @@ class NotionOperationContext:
     tenant_id: str
     workspace_id: str
     actor_id: str
-    credential_ref: str
+    credential_ref: CredentialRef
     correlation_id: str
     invocation_id: str = ""
     permission_scopes: tuple[str, ...] = ()
-    credential_scopes: tuple[str, ...] = ()
     idempotency_key: str | None = None
     approval_ref: str | None = None
 
     def __post_init__(self) -> None:
         if not all((self.tenant_id, self.workspace_id, self.actor_id, self.correlation_id)):
             raise ValueError("tenant, workspace, actor and correlation identity are required")
-        if not self.credential_ref:
-            raise ValueError("credential_ref is required")
+        if self.credential_ref.tenant_id != self.tenant_id:
+            raise PermissionError("Notion credential reference belongs to another tenant")
+        if self.credential_ref.provider != NOTION_PROVIDER_ID:
+            raise PermissionError("credential reference is not owned by the Notion provider")
         object.__setattr__(self, "permission_scopes", tuple(sorted(set(self.permission_scopes))))
-        object.__setattr__(self, "credential_scopes", tuple(sorted(set(self.credential_scopes))))
 
     @property
     def scope(self) -> TenantScope:
