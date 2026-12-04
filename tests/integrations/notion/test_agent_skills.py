@@ -139,3 +139,62 @@ def test_upload_skill_uses_multipart_and_existing_skill_page_route():
     assert b"Content-Disposition: form-data; name=\"file\"" in kwargs["raw_body"]
     assert b"SKILL.md" in kwargs["raw_body"]
     assert prepared.payload_sha256 == hashlib.sha256(prepared.body).hexdigest()
+
+
+
+class FakeDownloader:
+    def __init__(self, archive):
+        self.archive = archive
+
+    def download(self, signed_url):
+        assert signed_url.startswith("https://s3.")
+        return self.archive
+
+
+def _tar_archive(files):
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w:gz") as tar:
+        for path, content in files.items():
+            info = tarfile.TarInfo(path)
+            info.size = len(content)
+            tar.addfile(info, io.BytesIO(content))
+    return stream.getvalue()
+
+
+def test_plugin_download_validates_plugin_manifest():
+    archive = _tar_archive({"plugin.json": b'{"name":"test-plugin","version":"1.0.0"}'})
+    client = FakeClient(
+        [
+            NotionApiResponse(
+                200,
+                {
+                    "id": "plugin-1",
+                    "version_id": "d" * 64,
+                    "url": "https://s3.us-west-2.amazonaws.com/plugin",
+                },
+            )
+        ]
+    )
+    skills = NotionAgentSkillsClient(client, downloader=FakeDownloader(archive))
+    result = skills.download_plugin("plugin-1", context=object())
+    assert result.version_id == "d" * 64
+    assert "plugin.json" in result.files
+
+
+def test_plugin_download_rejects_invalid_manifest_json():
+    archive = _tar_archive({"plugin.json": b"{invalid"})
+    client = FakeClient(
+        [
+            NotionApiResponse(
+                200,
+                {
+                    "id": "plugin-1",
+                    "version_id": "e" * 64,
+                    "url": "https://s3.us-west-2.amazonaws.com/plugin",
+                },
+            )
+        ]
+    )
+    skills = NotionAgentSkillsClient(client, downloader=FakeDownloader(archive))
+    with pytest.raises(ValueError, match="valid UTF-8 JSON"):
+        skills.download_plugin("plugin-1", context=object())
