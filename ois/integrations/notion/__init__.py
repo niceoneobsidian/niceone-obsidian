@@ -4,6 +4,7 @@ from .adapter import NotionPublicApiAdapter
 from .agent_skills import (
     NotionAgentSkillsClient,
     NotionPluginClient,
+    PreparedSkillUpload,
     SignedArchiveDownloader,
     SignedDirectory,
     SkillArchive,
@@ -44,6 +45,7 @@ __all__ = [
     "NotionPublicApiAdapter",
     "NotionAgentSkillsClient",
     "NotionPluginClient",
+    "PreparedSkillUpload",
     "SignedArchiveDownloader",
     "SkillArchive",
     "SignedDirectory",
