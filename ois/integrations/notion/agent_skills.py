@@ -9,7 +9,7 @@ import json
 import re
 import tarfile
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
 from typing import Any
 from urllib.error import HTTPError
@@ -352,8 +352,6 @@ class NotionAgentSkillsClient:
         directory = self.get_skill_directory(prepared.skill_id, context=context)
         if not response.payload.get("version_id") or response.payload.get("version_id") != directory.version_id:
             raise RuntimeError("Notion skill upload version_id did not match read-back")
-        from dataclasses import replace
-
         return replace(
             response,
             read_back_verified=True,
