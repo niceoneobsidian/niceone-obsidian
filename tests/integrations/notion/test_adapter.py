@@ -31,7 +31,11 @@ def _context():
 
 
 def _operation(capability_id):
-    return next(item.operation for item in NOTION_OPERATIONS if item.operation.capability_id == capability_id)
+    return next(
+        item.operation
+        for item in NOTION_OPERATIONS
+        if item.operation.capability_id == capability_id
+    )
 
 
 def test_public_api_adapter_maps_resource_reference_to_endpoint_parameter():
