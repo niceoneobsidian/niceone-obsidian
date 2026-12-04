@@ -3,6 +3,7 @@ import json
 import pytest
 
 from ois.infrastructure.source_gateway.credentials import CredentialRef, InMemoryCredentialResolver
+from ois.infrastructure.source_gateway.gateway import SourceGateway
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.client import (
     NotionApiClient,
@@ -72,6 +73,22 @@ def _response(status=200, payload=None, headers=None):
         headers=headers or {},
         body=json.dumps(payload or {"object": "page", "id": "page-1"}).encode(),
     )
+
+
+def test_public_api_client_supports_source_gateway_authentication():
+    transport = FakeTransport([_response()])
+    gateway = SourceGateway(
+        credentials=InMemoryCredentialResolver({"notion-token": "secret-token"})
+    )
+    config = NotionProviderConfig(
+        enabled=True,
+        read_enabled=True,
+        tenant_id="tenant-a",
+        workspace_id="workspace-a",
+    )
+    client = NotionApiClient(config=config, gateway=gateway, transport=transport)
+    client.request(_page_read(), context=_context())
+    assert transport.requests[0]["headers"]["Authorization"] == "Bearer secret-token"
 
 
 def test_public_api_client_pins_version_and_uses_scoped_bearer_credential():
