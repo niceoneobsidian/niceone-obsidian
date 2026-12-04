@@ -162,7 +162,6 @@ class SourceGateway:
                 request.credential,
                 scope,
                 required_scopes=request.credential.scopes,
-                expected_provider=request.source_type or None,
             )
             credential_verified = True
 
