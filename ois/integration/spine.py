@@ -34,6 +34,7 @@ class SpineRequest:
     tenant_id: str = "default"
     workflow_id: str = "ois.spine"
     workflow_version: str = "1.0"
+    metadata: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -83,7 +84,11 @@ class OISSpine:
                 workflow_version=request.workflow_version,
             ),
             objective=request.objective,
-            metadata={"integration": "ois.spine", "schema_version": 1},
+            metadata={
+                **dict(request.metadata),
+                "integration": "ois.spine",
+                "schema_version": 1,
+            },
         )
         execution_uuid = context.identity.execution_id
         execution_id = str(execution_uuid)
