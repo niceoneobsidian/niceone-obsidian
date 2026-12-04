@@ -8,10 +8,10 @@ from .contracts import (
     NotionApiResponse,
     NotionOperationContext,
     NotionOperationContract,
-    NotionProviderConfig,
     NotionProviderAdapter,
-    NotionWorkspaceSourceAdapter,
+    NotionProviderConfig,
     NotionResourceRef,
+    NotionWorkspaceSourceAdapter,
 )
 from .registry import (
     NOTION_OPERATIONS,
