@@ -160,7 +160,9 @@ class NotionApiClient:
             if not self._config.write_enabled:
                 raise PermissionError("Notion write access is disabled")
             if not operation.requires_approval or not operation.read_back:
-                raise PermissionError("Notion mutation contract is missing approval/read-back gates")
+                raise PermissionError(
+                    "Notion mutation contract is missing approval/read-back gates"
+                )
             if not context.approval_ref:
                 raise PermissionError("Notion mutation requires an approval reference")
             if self._approval_verifier is None:
