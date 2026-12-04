@@ -17,7 +17,12 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .client import NotionApiClient
-from .contracts import NotionApiResponse, NotionOperationContext, NotionOperationContract
+from .contracts import (
+    NotionApiResponse,
+    NotionOperationContext,
+    NotionOperationContract,
+    NotionResourceRef,
+)
 from .registry import NOTION_OPERATIONS
 
 MAX_SKILL_ARCHIVE_BYTES = 20 * 1024 * 1024
@@ -250,6 +255,12 @@ class NotionAgentSkillsClient:
             self._operation("provider.notion.agent_plugins.retrieve"),
             context=context,
             path_params={"plugin_id": plugin_id},
+            resource=NotionResourceRef(
+                context.tenant_id,
+                context.workspace_id,
+                "plugin",
+                plugin_id,
+            ),
         )
         return self._signed_directory(response.payload, response.request_id)
 
@@ -263,6 +274,12 @@ class NotionAgentSkillsClient:
             self._operation("provider.notion.agent_skills.retrieve"),
             context=context,
             path_params={"skill_id": skill_id},
+            resource=NotionResourceRef(
+                context.tenant_id,
+                context.workspace_id,
+                "page",
+                skill_id,
+            ),
         )
         return self._signed_directory(response.payload, response.request_id)
 
@@ -346,6 +363,12 @@ class NotionAgentSkillsClient:
             operation,
             context=context,
             path_params={"skill_id": prepared.skill_id},
+            resource=NotionResourceRef(
+                context.tenant_id,
+                context.workspace_id,
+                "page",
+                prepared.skill_id,
+            ),
             raw_body=prepared.body,
             content_type=prepared.content_type,
         )
