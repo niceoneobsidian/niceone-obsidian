@@ -66,8 +66,10 @@ class _AmazonS3RedirectHandler(HTTPRedirectHandler):
         parsed = urlsplit(newurl)
         if (
             parsed.scheme != "https"
-            or not parsed.hostname
-            or not parsed.hostname.endswith(".amazonaws.com")
+            or parsed.port not in {None, 443}
+            or parsed.username is not None
+            or parsed.password is not None
+            or not SignedArchiveDownloader._is_allowed_s3_host(parsed.hostname)
         ):
             return None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -80,14 +82,25 @@ class SignedArchiveDownloader:
         self._max_download_bytes = max_download_bytes
         self._opener = build_opener(_AmazonS3RedirectHandler())
 
+    @staticmethod
+    def _is_allowed_s3_host(host: str | None) -> bool:
+        if not host:
+            return False
+        return bool(
+            re.fullmatch(
+                r"(?:s3(?:\.[a-z0-9-]+)?|[a-z0-9.-]+\.s3(?:\.[a-z0-9-]+)?)\.amazonaws\.com",
+                host,
+            )
+        )
+
     def download(self, signed_url: str) -> bytes:
         parsed = urlsplit(signed_url)
         if (
             parsed.scheme != "https"
-            or not parsed.hostname
-            or not parsed.hostname.endswith(".amazonaws.com")
+            or parsed.port not in {None, 443}
             or parsed.username is not None
             or parsed.password is not None
+            or not self._is_allowed_s3_host(parsed.hostname)
         ):
             raise ValueError("Notion archive URL must be an HTTPS Amazon S3 URL")
         request = Request(signed_url, headers={"Accept": "application/gzip"})
