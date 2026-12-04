@@ -1,5 +1,6 @@
 import pytest
 
+from ois.infrastructure.source_gateway.credentials import CredentialRef
 from ois.integrations.notion.adapter import NotionPublicApiAdapter
 from ois.integrations.notion.contracts import (
     NotionApiResponse,
@@ -7,7 +8,6 @@ from ois.integrations.notion.contracts import (
     NotionResourceRef,
 )
 from ois.integrations.notion.registry import NOTION_OPERATIONS
-from ois.infrastructure.source_gateway.credentials import CredentialRef
 
 
 class FakeClient:
@@ -24,7 +24,12 @@ def _context():
         tenant_id="tenant-a",
         workspace_id="workspace-a",
         actor_id="test",
-        credential_ref=CredentialRef("notion-ref", "tenant-a", "notion", ("read_content",)),
+        credential_ref=CredentialRef(
+            "notion-ref",
+            "tenant-a",
+            "notion",
+            ("read_content",),
+        ),
         correlation_id="corr-1",
         permission_scopes=("notion.pages.read",),
     )
