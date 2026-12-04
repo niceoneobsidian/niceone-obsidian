@@ -6,6 +6,7 @@ from ois.integrations.notion.registry import (
     build_notion_tool_registry,
 )
 from ois.kernel.types import SideEffectLevel
+from ois.registries.core import DuplicateCapabilityError
 
 
 def test_notion_registries_expose_fourteen_unique_contracts() -> None:
@@ -47,5 +48,5 @@ def test_mutation_contracts_are_approval_gated_verified_and_not_retried() -> Non
 def test_tool_registry_rejects_duplicate_registration() -> None:
     descriptor = NOTION_OPERATIONS[0]
     registry = build_notion_tool_registry()
-    with pytest.raises(ValueError, match="already registered"):
+    with pytest.raises(DuplicateCapabilityError, match="already registered"):
         registry.register(descriptor.tool)
