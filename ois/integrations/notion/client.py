@@ -14,7 +14,6 @@ from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from ois.infrastructure.source_gateway.auth import AuthRequest, AuthScheme, BearerAuth
-from ois.infrastructure.source_gateway.credentials import CredentialRef
 from ois.infrastructure.source_gateway.gateway import SourceGateway
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.kernel.types import SideEffectLevel
@@ -158,7 +157,7 @@ class NotionApiClient:
             raise PermissionError(
                 "missing OIS permissions: " + ", ".join(sorted(missing_permissions))
             )
-        missing_provider_scopes = set(operation.credential_scopes) - set(context.credential_scopes)
+        missing_provider_scopes = set(operation.credential_scopes) - set(context.credential_ref.scopes)
         if missing_provider_scopes:
             raise PermissionError(
                 "missing Notion connection capabilities: "
@@ -167,12 +166,6 @@ class NotionApiClient:
 
         endpoint = self._format_endpoint(operation.endpoint, path_params or {})
         url = self._build_url(endpoint, query or {})
-        credential_ref = CredentialRef(
-            credential_id=context.credential_ref,
-            tenant_id=context.tenant_id,
-            provider=NOTION_PROVIDER_ID,
-            scopes=context.credential_scopes,
-        )
         auth_request = AuthRequest(
             method=operation.method,
             url=url,
@@ -189,7 +182,7 @@ class NotionApiClient:
         )
         if self._auth_manager is not None:
             material = self._auth_manager.resolve(
-                credential_ref,
+                context.credential_ref,
                 context.scope,
                 required_scopes=operation.credential_scopes,
                 expected_provider=NOTION_PROVIDER_ID,
@@ -199,9 +192,11 @@ class NotionApiClient:
             assert self._gateway is not None
             authenticated = self._gateway.authenticate_request(
                 auth_request,
-                credential_ref,
+                context.credential_ref,
                 context.scope,
                 AuthScheme.BEARER,
+                required_scopes=operation.credential_scopes,
+                expected_provider=NOTION_PROVIDER_ID,
             )
         request_body = authenticated.body or None
         retryable_operation = operation.idempotent and operation.side_effects is SideEffectLevel.NONE
