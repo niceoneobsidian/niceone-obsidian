@@ -53,7 +53,6 @@ class NotionProviderConfig:
     read_enabled: bool = False
     write_enabled: bool = False
     timeout_seconds: float = 20.0
-    connect_timeout_seconds: float = 5.0
     max_response_bytes: int = 10_000_000
     tenant_id: str | None = None
     workspace_id: str | None = None
@@ -65,8 +64,8 @@ class NotionProviderConfig:
             raise ValueError("Notion API base URL must use HTTPS")
         if not self.api_version:
             raise ValueError("api_version is required")
-        if self.timeout_seconds <= 0 or self.connect_timeout_seconds <= 0:
-            raise ValueError("timeout values must be positive")
+        if self.timeout_seconds <= 0:
+            raise ValueError("timeout must be positive")
         if self.max_response_bytes <= 0:
             raise ValueError("max_response_bytes must be positive")
         if self.write_enabled and not self.read_enabled:
