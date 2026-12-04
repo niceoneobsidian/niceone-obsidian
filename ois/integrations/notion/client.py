@@ -13,8 +13,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from ois.infrastructure.source_gateway.auth import AuthRequest, BearerAuth
+from ois.infrastructure.source_gateway.auth import AuthRequest, AuthScheme, BearerAuth
 from ois.infrastructure.source_gateway.credentials import CredentialRef
+from ois.infrastructure.source_gateway.gateway import SourceGateway
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.kernel.types import SideEffectLevel
 
@@ -112,7 +113,8 @@ class NotionApiClient:
         self,
         *,
         config: NotionProviderConfig,
-        auth_manager: CredentialAuthManager,
+        auth_manager: CredentialAuthManager | None = None,
+        gateway: SourceGateway | None = None,
         transport: NotionTransport | None = None,
         sleep: Callable[[float], None] = default_sleep,
     ) -> None:
@@ -121,8 +123,11 @@ class NotionApiClient:
             raise ValueError("Notion API base URL host must be api.notion.com over HTTPS")
         if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
             raise ValueError("Notion API base URL must not include a path, query or fragment")
+        if (auth_manager is None) == (gateway is None):
+            raise ValueError("provide exactly one of auth_manager or gateway")
         self._config = config
         self._auth_manager = auth_manager
+        self._gateway = gateway
         self._transport = transport or UrllibNotionTransport()
         self._sleep = sleep
 
@@ -168,29 +173,36 @@ class NotionApiClient:
             provider=NOTION_PROVIDER_ID,
             scopes=context.credential_scopes,
         )
-        material = self._auth_manager.resolve(
-            credential_ref,
-            context.scope,
-            required_scopes=operation.credential_scopes,
-            expected_provider=NOTION_PROVIDER_ID,
+        auth_request = AuthRequest(
+            method=operation.method,
+            url=url,
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "Notion-Version": self._config.api_version,
+                "User-Agent": "OIS-NCEP/0.1",
+                "X-OIS-Correlation-ID": context.correlation_id,
+            },
+            body=json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            if body is not None
+            else b"",
         )
-        authenticated = BearerAuth().apply(
-            AuthRequest(
-                method=operation.method,
-                url=url,
-                headers={
-                    "Accept": "application/json",
-                    "Content-Type": "application/json",
-                    "Notion-Version": self._config.api_version,
-                    "User-Agent": "OIS-NCEP/0.1",
-                    "X-OIS-Correlation-ID": context.correlation_id,
-                },
-                body=json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-                if body is not None
-                else b"",
-            ),
-            material,
-        )
+        if self._auth_manager is not None:
+            material = self._auth_manager.resolve(
+                credential_ref,
+                context.scope,
+                required_scopes=operation.credential_scopes,
+                expected_provider=NOTION_PROVIDER_ID,
+            )
+            authenticated = BearerAuth().apply(auth_request, material)
+        else:
+            assert self._gateway is not None
+            authenticated = self._gateway.authenticate_request(
+                auth_request,
+                credential_ref,
+                context.scope,
+                AuthScheme.BEARER,
+            )
         request_body = authenticated.body or None
         retryable_operation = operation.idempotent and operation.side_effects is SideEffectLevel.NONE
         last_response: NotionTransportResponse | None = None
