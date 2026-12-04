@@ -104,6 +104,8 @@ class SourceGateway:
         client_id: str | None = None,
         token_type: str = "Bearer",
         authenticator: Authenticator | None = None,
+        required_scopes: tuple[str, ...] = (),
+        expected_provider: str | None = None,
     ) -> AuthRequest:
         """Authenticate a request through the central credential boundary."""
         if self._auth_manager is None:
@@ -116,6 +118,8 @@ class SourceGateway:
             client_id=client_id,
             token_type=token_type,
             authenticator=authenticator,
+            required_scopes=required_scopes,
+            expected_provider=expected_provider,
         )
 
     def rate_limit_configured(self, *, source_type: str = "", source_id: str = "") -> bool:
