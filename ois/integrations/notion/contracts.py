@@ -222,4 +222,6 @@ class NotionProviderAdapter(Protocol):
         context: NotionOperationContext,
         resource: NotionResourceRef | None = None,
         payload: Mapping[str, Any] | None = None,
+        query: Mapping[str, object] | None = None,
+        path_params: Mapping[str, str] | None = None,
     ) -> NotionApiResponse: ...
