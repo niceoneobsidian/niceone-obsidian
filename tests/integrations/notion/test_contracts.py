@@ -7,8 +7,8 @@ from ois.integrations.notion.contracts import (
     NOTION_PROVIDER_ID,
     NOTION_SOURCE_ID,
     NOTION_SOURCE_SPEC,
-    NotionOperationContext,
     NotionOperationContract,
+    NotionOperationContext,
     NotionProviderConfig,
     NotionResourceRef,
 )
