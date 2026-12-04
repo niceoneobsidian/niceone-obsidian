@@ -1,5 +1,6 @@
 import pytest
 
+from ois.infrastructure.source_adapters.bootstrap import build_application_source_adapter_registry
 from ois.infrastructure.source_gateway.gateway import SourceResponse
 from ois.integrations.notion.contracts import NotionApiResponse, NotionProviderConfig
 from ois.integrations.notion.source import NotionWorkspaceSource, notion_provider_config_from_environment
@@ -127,3 +128,14 @@ def test_workspace_source_rejects_repeated_pagination_cursor(monkeypatch):
             gateway=FakeGateway(),
             credential_id="notion-credential",
         )
+
+
+
+def test_notion_source_is_registered_but_certificate_gated():
+    registry = build_application_source_adapter_registry()
+    assert "notion.api.workspace" in registry.list()
+    assert registry.spec("notion.api.workspace").enabled is False
+    metadata = registry.conformance("notion.api.workspace")
+    assert metadata is not None
+    assert metadata.claim("POLICY").status == "UNKNOWN"
+    assert metadata.claim("PRODUCTION VERIFICATION").status == "UNKNOWN"
