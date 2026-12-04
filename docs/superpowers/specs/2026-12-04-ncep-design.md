@@ -131,7 +131,7 @@ Each registered tool contract and capability contract must agree on permissions,
 7. Normalize provider errors without logging credentials, authorization headers, raw secret-bearing payloads or signed download URLs.
 8. Preserve provider request IDs and rate-limit metadata in redacted evidence.
 
-The first implementation uses the repository's standard-library HTTP transport with redirect refusal, response-size bounds, opaque cursors, and redacted error contracts. API version 2026-12-01 introduces title-only page properties in Search/data-source Query unless `filter_properties` is supplied; Markdown defaults to v2; page Markdown edits use `update_content`; status group filters use `group_equals`/ `group_does_not_equal`; unknown response fields and cursor formats must remain forward-compatible. It does not add a new HTTP dependency without a measured requirement.
+The implementation uses the repository's standard-library HTTP transport with redirect refusal, response-size bounds, opaque cursors, and redacted error contracts. Raw `NOTION_TOKEN` configuration was removed; the source adapter resolves only a tenant-bound `NOTION_CREDENTIAL_REF` through OIS. API version 2026-12-01 introduces title-only page properties in Search/data-source Query unless `filter_properties` is supplied; Markdown defaults to v2; page Markdown edits use `update_content`; status group filters use `group_equals`/ `group_does_not_equal`; unknown response fields and cursor formats must remain forward-compatible. It does not add a new HTTP dependency without a measured requirement.
 
 ## 7. Agent Skills and Agent Plugins
 
@@ -169,6 +169,31 @@ The snapshot must include:
 Initial access inspection shows the two workspace access maps are materially aligned, but several schema-exposed tools are not available under the current connection entitlement. Specifically, suggested-edit operations and some discussion operations are `plan_required`; multi-data-source query is `full_version_required`; single data-source query is `available_with_limit`. These statuses must be preserved, not flattened into a generic supported flag.
 
 The manifest is a dated observation, not a permanent promise. Refresh it when host schemas or access maps change.
+
+### 8.1 Implemented OIS composition and execution boundary
+
+The OIS implementation now has a provider composition root at `ois/integrations/notion/runtime.py`:
+
+- `NotionProviderRuntime` composes `NotionApiClient`, `NotionPublicApiAdapter`, `NotionAgentSkillsClient`, `NotionWorkspaceSource` and an OIS Spine.
+- The read-only workspace ingestion capability is registered in the canonical provider tool/capability registries and `SourceAdapterRegistry`; its source spec remains disabled until the provider certificate is `VERIFIED`.
+- Provider CRUD and protected Agent Skills upload operations are executable OIS Spine capabilities. They do not weaken or reuse the read-only `ProviderExecutionPath`.
+- `ExecutionMetadataNotionContextResolver` accepts only trusted OIS metadata for workspace, actor, permission scopes and a typed/serializable credential reference. Tenant identity is taken from the OIS execution identity.
+- Resource endpoints require a `NotionResourceRef` bound to the current tenant and workspace. A bare resource ID is insufficient.
+- Temporary signed archive URLs are redacted from OIS Spine outputs and evidence metadata.
+
+### 8.2 Approval consumption and verification
+
+The implementation adds `ois/integrations/notion/approval.py` and migration `016_notion_approval_consumptions.sql`. The durable verifier locks the approved request, checks tenant/workspace, approver identity, workflow, source, capability/version, target resource, digest and expiry, then atomically inserts a single-use consumption record. A unique approval ID prevents replay.
+
+The request payload stores only the exact operation binding and SHA-256 digest, never the page content or credential. The client resolves and validates the provider credential before consuming the approval, and performs no automatic retry for mutations.
+
+Mutation read-back strategies are operation-specific:
+- Page create/update: retrieve the page and compare the approved subset of parent/properties/state.
+- Block append: list children and verify every returned appended block ID is present.
+- Data-source update: retrieve the data source and compare the updated schema projection.
+- Agent Skill upload: retrieve the skill and require the returned `version_id` to match.
+
+A mismatch is a failed/uncertain verification result, not a successful write.
 
 ## 9. Authorization and evidence
 
@@ -218,7 +243,7 @@ NUEGS v1.0 is not released and the Niceone Obsidian profile is currently marked 
 
 ## 12. Certificate and activation policy
 
-The provider certificate remains `DISABLED_GATED` throughout implementation and offline testing. It may be updated with actual adapter/source/tool/capability/auth/test references once those artifacts exist and the certificate validator passes, but it must not be promoted to `VERIFIED` until the required live integration, security, negative, CI and operational evidence is reviewed. Keep all canonical environment activation flags false by default.
+The provider certificate remains `DISABLED_GATED` throughout implementation and offline testing. Runtime configuration reads the authoritative certificate file and refuses to enable the Notion client or source adapter unless the status is `VERIFIED`; the existing `NOTION_ENABLED`, `NOTION_READ_ENABLED`, and `NOTION_WRITE_ENABLED` flags also remain independently required. It may be updated with actual adapter/source/tool/capability/auth/test references once those artifacts exist and the certificate validator passes, but it must not be promoted to `VERIFIED` until the required live integration, security, negative, CI and operational evidence is reviewed. Keep all canonical environment activation flags false by default.
 
 ## 13. Release gates
 
