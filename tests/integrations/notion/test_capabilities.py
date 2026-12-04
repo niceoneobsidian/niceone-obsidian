@@ -47,7 +47,15 @@ def test_notion_capability_executes_through_ois_spine_with_trusted_context():
         spine,
         capability_id="provider.notion.pages.retrieve",
         tenant_id="tenant-a",
-        input={"path_params": {"page_id": "page-1"}},
+        input={
+            "path_params": {"page_id": "page-1"},
+            "resource": {
+                "tenant_id": "tenant-a",
+                "workspace_id": "workspace-a",
+                "resource_type": "page",
+                "resource_id": "page-1",
+            },
+        },
         metadata=_metadata(),
         objective="Retrieve a Notion page",
         invocation_id="notion-read-1",
@@ -91,7 +99,15 @@ def test_notion_capability_redacts_temporary_signed_urls_from_spine_output():
         spine,
         capability_id="provider.notion.agent_plugins.retrieve",
         tenant_id="tenant-a",
-        input={"path_params": {"plugin_id": "plugin-1"}},
+        input={
+            "path_params": {"plugin_id": "plugin-1"},
+            "resource": {
+                "tenant_id": "tenant-a",
+                "workspace_id": "workspace-a",
+                "resource_type": "plugin",
+                "resource_id": "plugin-1",
+            },
+        },
         metadata=_metadata(permissions=("notion.plugins.read",)),
         objective="Retrieve a plugin directory",
         invocation_id="notion-plugin-1",
