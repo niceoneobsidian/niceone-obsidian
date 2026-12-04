@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from ois.infrastructure.source_gateway.credentials import InMemoryCredentialResolver
+from ois.infrastructure.source_gateway.credentials import CredentialRef, InMemoryCredentialResolver
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.client import (
     NotionApiClient,
@@ -52,10 +52,9 @@ def _context(*, permissions=("notion.pages.read",), credential_scopes=("read_con
         tenant_id="tenant-a",
         workspace_id=workspace,
         actor_id="test-agent",
-        credential_ref="notion-token",
+        credential_ref=CredentialRef("notion-token", "tenant-a", "notion", credential_scopes),
         correlation_id="correlation-1",
         permission_scopes=permissions,
-        credential_scopes=credential_scopes,
     )
 
 
