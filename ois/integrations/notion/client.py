@@ -231,18 +231,6 @@ class NotionApiClient:
                 body=body,
                 raw_body=raw_body,
             )
-            approved = self._approval_verifier.verify_and_consume(
-                approval_id=context.approval_ref or "",
-                tenant_id=context.tenant_id,
-                workspace_id=context.workspace_id,
-                operation=operation,
-                resource_id=target_resource_id,
-                payload_sha256=payload_sha256,
-            )
-            if approved is not True:
-                raise PermissionError(
-                    "Notion mutation approval is invalid, stale, mismatched or consumed"
-                )
         auth_request = AuthRequest(
             method=operation.method,
             url=url,
@@ -273,6 +261,19 @@ class NotionApiClient:
                 required_scopes=operation.credential_scopes,
                 expected_provider=NOTION_PROVIDER_ID,
             )
+        if is_mutation:
+            approved = self._approval_verifier.verify_and_consume(
+                approval_id=context.approval_ref or "",
+                tenant_id=context.tenant_id,
+                workspace_id=context.workspace_id,
+                operation=operation,
+                resource_id=target_resource_id,
+                payload_sha256=payload_sha256,
+            )
+            if approved is not True:
+                raise PermissionError(
+                    "Notion mutation approval is invalid, stale, mismatched or consumed"
+                )
         request_body = authenticated.body or None
         retryable_operation = (
             operation.idempotent and operation.side_effects is SideEffectLevel.NONE
