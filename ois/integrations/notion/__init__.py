@@ -1,6 +1,6 @@
 """Governed Notion provider integration for OIS."""
 
-from .adapter import NotionPublicApiAdapter
+from .adapter import NotionPublicApiAdapter, NotionVerificationError
 from .agent_skills import (
     NotionAgentSkillsClient,
     NotionPluginClient,
@@ -10,6 +10,13 @@ from .agent_skills import (
     SkillArchive,
     build_skill_archive,
     read_safe_tar_gz,
+)
+from .approval import (
+    InMemoryNotionApprovalVerifier,
+    NotionApprovalBinding,
+    NotionApprovalVerifier,
+    PostgresNotionApprovalVerifier,
+    create_notion_write_approval,
 )
 from .contracts import (
     NOTION_API_VERSION,
@@ -43,6 +50,12 @@ __all__ = [
     "NotionProviderConfig",
     "NotionProviderAdapter",
     "NotionPublicApiAdapter",
+    "NotionVerificationError",
+    "InMemoryNotionApprovalVerifier",
+    "NotionApprovalBinding",
+    "NotionApprovalVerifier",
+    "PostgresNotionApprovalVerifier",
+    "create_notion_write_approval",
     "NotionAgentSkillsClient",
     "NotionPluginClient",
     "PreparedSkillUpload",
