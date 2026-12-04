@@ -1,3 +1,4 @@
+import hashlib
 import io
 import tarfile
 
@@ -21,6 +22,9 @@ class FakeClient:
     def request(self, operation, **kwargs):
         self.calls.append((operation, kwargs))
         return self.responses.pop(0)
+
+    def compute_approval_digest(self, **kwargs):
+        return hashlib.sha256(kwargs["raw_body"]).hexdigest()
 
 
 def _skill_files():
@@ -106,15 +110,32 @@ def test_plugin_and_skill_directory_routes_use_official_api_contracts():
 
 
 def test_upload_skill_uses_multipart_and_existing_skill_page_route():
-    client = FakeClient([NotionApiResponse(200, {"status": "completed", "version_id": "c" * 64})])
+    client = FakeClient(
+        [
+            NotionApiResponse(200, {"status": "completed", "version_id": "c" * 64}),
+            NotionApiResponse(
+                200,
+                {
+                    "id": "skill-page-1",
+                    "version_id": "c" * 64,
+                    "url": "https://s3.us-west-2.amazonaws.com/file",
+                },
+                request_id="readback-1",
+            ),
+        ]
+    )
     skills = NotionAgentSkillsClient(client)
     context = object()
-    result = skills.upload_skill("skill-page-1", _skill_files(), context=context)
+    prepared = skills.prepare_skill_upload("skill-page-1", _skill_files(), context=context)
+    result = skills.upload_skill(prepared, context=context)
 
     operation, kwargs = client.calls[0]
     assert result.payload["status"] == "completed"
+    assert result.read_back_verified is True
+    assert result.read_back_request_id == "readback-1"
     assert operation.endpoint == "/v1/ai/skills/{skill_id}/upload"
     assert kwargs["path_params"] == {"skill_id": "skill-page-1"}
     assert kwargs["content_type"].startswith("multipart/form-data; boundary=")
     assert b"Content-Disposition: form-data; name=\"file\"" in kwargs["raw_body"]
     assert b"SKILL.md" in kwargs["raw_body"]
+    assert prepared.payload_sha256 == hashlib.sha256(prepared.body).hexdigest()
