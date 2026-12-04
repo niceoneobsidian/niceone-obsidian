@@ -197,6 +197,18 @@ class NotionApiClient:
             if len(placeholders) != 1:
                 raise ValueError("resource reference requires one endpoint path parameter")
             parameter = placeholders[0]
+            expected_resource_types = {
+                "page_id": {"page"},
+                "block_id": {"block"},
+                "data_source_id": {"data_source"},
+                "plugin_id": {"plugin"},
+                "skill_id": {"page", "skill"},
+            }.get(parameter)
+            if (
+                expected_resource_types is not None
+                and resource.resource_type not in expected_resource_types
+            ):
+                raise PermissionError("Notion resource type does not match endpoint")
             existing = resolved_path_params.get(parameter)
             if existing is not None and existing != resource.resource_id:
                 raise PermissionError("Notion resource conflicts with the requested path")
