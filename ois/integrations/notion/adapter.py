@@ -1,9 +1,10 @@
-"""Canonical Notion Public API adapter over the versioned HTTP client."""
+"""Canonical Notion Public API adapter with mandatory mutation read-back."""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from .client import NotionApiClient
@@ -15,6 +16,7 @@ from .contracts import (
     NotionOperationContract,
     NotionResourceRef,
 )
+from .registry import NOTION_OPERATIONS
 
 
 _RESOURCE_TYPES = {
@@ -24,6 +26,10 @@ _RESOURCE_TYPES = {
     "plugin_id": {"plugin"},
     "skill_id": {"page", "skill"},
 }
+
+
+class NotionVerificationError(RuntimeError):
+    """A Notion mutation was accepted but its persisted state could not be verified."""
 
 
 class NotionPublicApiAdapter:
@@ -64,11 +70,152 @@ class NotionPublicApiAdapter:
         missing = set(placeholders) - set(resolved_params)
         if missing:
             raise ValueError("missing Notion path parameters: " + ", ".join(sorted(missing)))
-        return self._client.request(
+
+        response = self._client.request(
             operation,
             context=context,
             path_params=resolved_params,
             query=query,
             body=payload,
             resource=resource,
+        )
+        if not operation.read_back:
+            return response
+        return self._verify_read_back(
+            operation=operation,
+            response=response,
+            context=context,
+            resource=resource,
+            payload=payload,
+            path_params=resolved_params,
+        )
+
+    def _verify_read_back(
+        self,
+        *,
+        operation: NotionOperationContract,
+        response: NotionApiResponse,
+        context: NotionOperationContext,
+        resource: NotionResourceRef | None,
+        payload: Mapping[str, Any] | None,
+        path_params: Mapping[str, str],
+    ) -> NotionApiResponse:
+        capability_id = operation.capability_id
+        if capability_id == "provider.notion.pages.create":
+            resource_id = str(response.payload.get("id", ""))
+            read_operation = self._operation("provider.notion.pages.retrieve")
+            read_params = {"page_id": resource_id}
+        elif capability_id == "provider.notion.pages.update":
+            resource_id = self._resource_id(resource, path_params)
+            read_operation = self._operation("provider.notion.pages.retrieve")
+            read_params = {"page_id": resource_id}
+        elif capability_id == "provider.notion.blocks.append":
+            resource_id = self._resource_id(resource, path_params)
+            read_operation = self._operation("provider.notion.blocks.children.list")
+            read_params = {"block_id": resource_id}
+        elif capability_id == "provider.notion.data_sources.update":
+            resource_id = self._resource_id(resource, path_params)
+            read_operation = self._operation("provider.notion.data_sources.retrieve")
+            read_params = {"data_source_id": resource_id}
+        elif capability_id == "provider.notion.agent_skills.upload":
+            resource_id = self._resource_id(resource, path_params)
+            read_operation = self._operation("provider.notion.agent_skills.retrieve")
+            read_params = {"skill_id": resource_id}
+        else:
+            raise NotionVerificationError("No read-back strategy is registered for this mutation")
+
+        if not resource_id:
+            raise NotionVerificationError("Mutation response did not identify the target resource")
+        read_back = self._client.request(
+            read_operation,
+            context=context,
+            path_params=read_params,
+        )
+        if capability_id in {
+            "provider.notion.pages.create",
+            "provider.notion.pages.update",
+        }:
+            expected = {
+                key: value
+                for key, value in (payload or {}).items()
+                if key in {"parent", "properties", "icon", "cover", "archived", "in_trash", "is_locked"}
+            }
+            verified = (
+                read_back.payload.get("id") == resource_id
+                and self._subset_matches(expected, read_back.payload)
+            )
+        elif capability_id == "provider.notion.blocks.append":
+            written_ids = {
+                str(item.get("id"))
+                for item in response.payload.get("results", [])
+                if isinstance(item, Mapping) and item.get("id")
+            }
+            observed_ids = {
+                str(item.get("id"))
+                for item in read_back.payload.get("results", [])
+                if isinstance(item, Mapping) and item.get("id")
+            }
+            verified = bool(written_ids) and written_ids.issubset(observed_ids)
+        elif capability_id == "provider.notion.data_sources.update":
+            expected = {
+                key: value
+                for key, value in (payload or {}).items()
+                if key in {"title", "description", "properties", "is_inline"}
+            }
+            verified = (
+                read_back.payload.get("id") == resource_id
+                and self._subset_matches(expected, read_back.payload)
+            )
+        else:
+            expected_version = response.payload.get("version_id")
+            verified = (
+                bool(expected_version)
+                and read_back.payload.get("id") == resource_id
+                and read_back.payload.get("version_id") == expected_version
+            )
+        if not verified:
+            raise NotionVerificationError(
+                f"Notion mutation read-back mismatch for {capability_id}"
+            )
+        return replace(
+            response,
+            read_back_verified=True,
+            read_back_request_id=read_back.request_id,
+        )
+
+    @staticmethod
+    def _resource_id(
+        resource: NotionResourceRef | None,
+        path_params: Mapping[str, str],
+    ) -> str:
+        if resource is not None:
+            return resource.resource_id
+        if path_params:
+            return next(iter(path_params.values()))
+        return ""
+
+    @staticmethod
+    def _subset_matches(expected: Any, actual: Any) -> bool:
+        if isinstance(expected, Mapping):
+            if not isinstance(actual, Mapping):
+                return False
+            return all(
+                key in actual and NotionPublicApiAdapter._subset_matches(value, actual[key])
+                for key, value in expected.items()
+            )
+        if isinstance(expected, list):
+            if not isinstance(actual, list) or len(expected) > len(actual):
+                return False
+            return all(
+                any(NotionPublicApiAdapter._subset_matches(item, candidate) for candidate in actual)
+                for item in expected
+            )
+        return expected == actual
+
+    @staticmethod
+    def _operation(capability_id: str) -> NotionOperationContract:
+        return next(
+            item.operation
+            for item in NOTION_OPERATIONS
+            if item.operation.capability_id == capability_id
         )
