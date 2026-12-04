@@ -50,6 +50,7 @@ class NotionProviderConfig:
     api_base_url: str = NOTION_API_BASE_URL
     api_version: str = NOTION_API_VERSION
     enabled: bool = False
+    certificate_status: str = "DISABLED_GATED"
     read_enabled: bool = False
     write_enabled: bool = False
     timeout_seconds: float = 20.0
@@ -72,6 +73,8 @@ class NotionProviderConfig:
             raise ValueError("write_enabled requires read_enabled")
         if self.enabled and not (self.read_enabled or self.write_enabled):
             raise ValueError("enabled provider requires at least one operation mode")
+        if self.enabled and self.certificate_status != "VERIFIED":
+            raise PermissionError("Notion provider certificate is not VERIFIED")
         if (self.tenant_id is None) != (self.workspace_id is None):
             raise ValueError("tenant_id and workspace_id must be provided together")
 
