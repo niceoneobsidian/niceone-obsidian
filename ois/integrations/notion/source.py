@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import replace
+from pathlib import Path
 from collections.abc import Mapping
 from typing import Any
 
@@ -25,15 +27,28 @@ from .registry import NOTION_OPERATIONS
 
 
 def notion_provider_config_from_environment() -> NotionProviderConfig:
-    """Load only non-secret Notion connection settings from environment variables."""
+    """Load non-secret settings and the authoritative provider certificate state."""
 
     def enabled(name: str) -> bool:
         return os.getenv(name, "false").strip().lower() in {"1", "true", "yes", "on"}
+
+    certificate_status = "DISABLED_GATED"
+    certificate_path = Path(__file__).resolve().parents[3] / "config" / "integration-provider-certificate.json"
+    try:
+        certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
+        provider = next(
+            item for item in certificate.get("providers", [])
+            if item.get("id") == NOTION_PROVIDER_ID
+        )
+        certificate_status = str(provider.get("status", "DISABLED_GATED"))
+    except (OSError, ValueError, StopIteration, TypeError):
+        certificate_status = "DISABLED_GATED"
 
     return NotionProviderConfig(
         api_base_url=os.getenv("NOTION_API_BASE_URL", "https://api.notion.com"),
         api_version=os.getenv("NOTION_API_VERSION", NOTION_API_VERSION),
         enabled=enabled("NOTION_ENABLED"),
+        certificate_status=certificate_status,
         read_enabled=enabled("NOTION_READ_ENABLED"),
         write_enabled=enabled("NOTION_WRITE_ENABLED"),
     )
@@ -62,7 +77,11 @@ class NotionWorkspaceSource:
 
         return replace(
             NOTION_SOURCE_SPEC,
-            enabled=self._config.enabled and self._config.read_enabled,
+            enabled=(
+                self._config.enabled
+                and self._config.read_enabled
+                and self._config.certificate_status == "VERIFIED"
+            ),
         )
 
     def ingest(
@@ -74,6 +93,8 @@ class NotionWorkspaceSource:
         credential_id: str | None = None,
     ) -> AdapterResult:
         credential_id = credential_id or os.getenv("NOTION_CREDENTIAL_REF")
+        if not self.spec().enabled:
+            raise PermissionError("Notion workspace source is gated by its provider certificate")
         if not credential_id:
             raise PermissionError("Notion credential reference is required")
         client = NotionApiClient(config=self._config, gateway=gateway)
