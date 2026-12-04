@@ -43,6 +43,7 @@ from .registry import (
     NOTION_OPERATIONS,
     build_notion_capability_registry,
     build_notion_tool_registry,
+    NotionToolContract,
 )
 from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 
@@ -84,4 +85,5 @@ __all__ = [
     "NotionResourceRef",
     "build_notion_capability_registry",
     "build_notion_tool_registry",
+    "NotionToolContract",
 ]
