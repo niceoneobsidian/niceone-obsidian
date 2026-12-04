@@ -28,7 +28,14 @@ class FakeGateway:
 
 
 def test_notion_source_config_defaults_to_disabled(monkeypatch):
-    for key in ("NOTION_ENABLED", "NOTION_READ_ENABLED", "NOTION_WRITE_ENABLED"):
+    for key in (
+        "NOTION_ENABLED",
+        "NOTION_READ_ENABLED",
+        "NOTION_WRITE_ENABLED",
+        "NOTION_API_BASE_URL",
+        "NOTION_API_VERSION",
+        "NOTION_CREDENTIAL_REF",
+    ):
         monkeypatch.delenv(key, raising=False)
     config = notion_provider_config_from_environment()
     assert config.enabled is False
@@ -91,7 +98,8 @@ def test_workspace_source_ingests_all_search_pages(monkeypatch):
     assert gateway.requests[0].provenance.provider == "notion"
 
 
-def test_workspace_source_requires_a_credential_reference():
+def test_workspace_source_requires_a_credential_reference(monkeypatch):
+    monkeypatch.delenv("NOTION_CREDENTIAL_REF", raising=False)
     adapter = NotionWorkspaceSource(
         config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True)
     )
