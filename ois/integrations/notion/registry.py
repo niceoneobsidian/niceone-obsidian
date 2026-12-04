@@ -87,6 +87,15 @@ def _descriptor(
     risk = RiskLevel.HIGH if write else RiskLevel.LOW
     effects = SideEffectLevel.REVERSIBLE if write else SideEffectLevel.NONE
     retries = 0 if write else 2
+    credential_scopes = ("read_content",)
+    if write:
+        credential_scopes = {
+            "pages.create": ("insert_content",),
+            "pages.update": ("update_content",),
+            "blocks.append": ("insert_content",),
+            "data_sources.update": ("update_content",),
+            "agent_skills.upload": ("read_content", "insert_content", "update_content"),
+        }[suffix]
     operation = NotionOperationContract(
         capability_id=capability_id,
         version="1.0.0",
@@ -97,6 +106,7 @@ def _descriptor(
         side_effects=effects,
         idempotent=not write,
         max_retries=retries,
+        credential_scopes=credential_scopes,
         requires_approval=write,
         read_back=write,
     )
