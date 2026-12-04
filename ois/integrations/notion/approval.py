@@ -122,7 +122,7 @@ class PostgresNotionApprovalVerifier:
             cursor.execute(
                 """
                 SELECT tenant_id, workspace_id, workflow_id, decision, expires_at,
-                       event_payload, event_type
+                       event_payload, event_type, source_id, decided_at, decided_by
                 FROM autonomous_approvals
                 WHERE approval_id = %s
                 FOR UPDATE
@@ -141,6 +141,9 @@ class PostgresNotionApprovalVerifier:
                 expires_at,
                 event_payload,
                 event_type,
+                source_id,
+                decided_at,
+                decided_by,
             ) = row
             payload = (
                 event_payload
@@ -157,6 +160,9 @@ class PostgresNotionApprovalVerifier:
                 and decision == "approved"
                 and expires_at > now
                 and event_type == "notion.write.approval.requested"
+                and source_id == NOTION_SOURCE_ID
+                and decided_at is not None
+                and decided_by is not None
                 and payload.get("provider") == NOTION_PROVIDER_ID
                 and payload.get("workspace_id") == workspace_id
                 and payload.get("capability_id") == operation.capability_id
