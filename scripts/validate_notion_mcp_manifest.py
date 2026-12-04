@@ -97,7 +97,9 @@ def validate_manifest(path: Path = DEFAULT_MANIFEST, expected_tools: int = 79) -
                     expected = snapshots[workspace]["tools"].get(key, {"status": "unlisted"})
                     actual = tool.get("workspace_access", {}).get(workspace, {})
                     if actual.get("status") != expected.get("status"):
-                        errors.append(f"{tool['name']} access status disagrees with {workspace} snapshot")
+                        errors.append(
+                            f"{tool['name']} access status disagrees with {workspace} snapshot"
+                        )
                     if expected.get("status") == "unlisted":
                         unlisted += 1
             if unlisted != 24:
