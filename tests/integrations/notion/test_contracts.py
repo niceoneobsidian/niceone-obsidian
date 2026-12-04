@@ -95,10 +95,9 @@ def test_notion_registry_exposes_read_contracts_without_enabling_provider() -> N
         "provider.notion.blocks.children.list",
         "provider.notion.data_sources.retrieve",
         "provider.notion.data_sources.query",
-        "provider.notion.agent_skills.list",
-        "provider.notion.agent_skills.download",
-        "provider.notion.plugins.list",
-        "provider.notion.plugins.download",
+        "provider.notion.agent_plugins.list",
+        "provider.notion.agent_plugins.retrieve",
+        "provider.notion.agent_skills.retrieve",
     )
     for capability_id in expected:
         assert capabilities.has(capability_id, "1.0.0")
