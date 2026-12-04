@@ -9,6 +9,7 @@ from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.approval import (
     InMemoryNotionApprovalVerifier,
     NotionApprovalBinding,
+    PostgresNotionApprovalVerifier,
     create_notion_write_approval,
 )
 from ois.integrations.notion.client import NotionApiClient, NotionTransportResponse
@@ -218,3 +219,124 @@ def test_api_client_rejects_wrong_payload_even_when_approval_exists():
             body={"parent": {"page_id": "parent-page"}, "properties": {"Name": {"title": [{"text": {"content": "changed"}}]}}},
         )
     assert transport.calls == []
+
+
+
+class FakeCursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.result = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, query, params):
+        if "SELECT tenant_id" in query:
+            self.result = self.connection.row
+        elif "INSERT INTO notion_approval_consumptions" in query:
+            if self.connection.consumed:
+                self.result = None
+            else:
+                self.connection.consumed = True
+                self.result = (params[0],)
+
+    def fetchone(self):
+        return self.result
+
+
+class FakeConnection:
+    def __init__(self, row):
+        self.row = row
+        self.consumed = False
+        self.commits = 0
+        self.rollbacks = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return FakeCursor(self)
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+
+def test_postgres_approval_verifier_atomically_consumes_exact_approved_record():
+    operation = _operation()
+    approval_id = str(uuid4())
+    digest = "f" * 64
+    row = (
+        "tenant-a",
+        "workspace-a",
+        "notion.provider.write",
+        "approved",
+        datetime.now(UTC) + timedelta(minutes=5),
+        {
+            "provider": "notion",
+            "workspace_id": "workspace-a",
+            "capability_id": operation.capability_id,
+            "operation_version": operation.version,
+            "resource_id": "parent-page",
+            "payload_sha256": digest,
+        },
+        "notion.write.approval.requested",
+        "notion.api.workspace",
+        datetime.now(UTC),
+        "approver-1",
+    )
+    connection = FakeConnection(row)
+    verifier = PostgresNotionApprovalVerifier(lambda: connection)
+    args = {
+        "approval_id": approval_id,
+        "tenant_id": "tenant-a",
+        "workspace_id": "workspace-a",
+        "operation": operation,
+        "resource_id": "parent-page",
+        "payload_sha256": digest,
+    }
+    assert verifier.verify_and_consume(**args) is True
+    assert verifier.verify_and_consume(**args) is False
+    assert connection.commits == 1
+
+
+def test_postgres_approval_verifier_rejects_wrong_workspace_before_consumption():
+    operation = _operation()
+    row = (
+        "tenant-a",
+        "workspace-b",
+        "notion.provider.write",
+        "approved",
+        datetime.now(UTC) + timedelta(minutes=5),
+        {
+            "provider": "notion",
+            "workspace_id": "workspace-b",
+            "capability_id": operation.capability_id,
+            "operation_version": operation.version,
+            "resource_id": "parent-page",
+            "payload_sha256": "a" * 64,
+        },
+        "notion.write.approval.requested",
+        "notion.api.workspace",
+        datetime.now(UTC),
+        "approver-1",
+    )
+    connection = FakeConnection(row)
+    verifier = PostgresNotionApprovalVerifier(lambda: connection)
+    assert verifier.verify_and_consume(
+        approval_id=str(uuid4()),
+        tenant_id="tenant-a",
+        workspace_id="workspace-a",
+        operation=operation,
+        resource_id="parent-page",
+        payload_sha256="a" * 64,
+    ) is False
+    assert connection.consumed is False
