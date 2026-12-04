@@ -210,3 +210,24 @@ def test_signed_archive_downloader_allows_only_expected_s3_host_patterns():
     assert not SignedArchiveDownloader._is_allowed_s3_host(
         "s3.amazonaws.com.attacker.example"
     )
+
+
+
+def test_agent_skill_version_id_is_treated_as_opaque():
+    client = FakeClient(
+        [
+            NotionApiResponse(
+                200,
+                {
+                    "id": "skill-page-1",
+                    "version_id": "notion-version-2026-12-01",
+                    "url": "https://s3.us-west-2.amazonaws.com/skill",
+                },
+            )
+        ]
+    )
+    result = NotionAgentSkillsClient(client).get_skill_directory(
+        "skill-page-1",
+        context=object(),
+    )
+    assert result.version_id == "notion-version-2026-12-01"
