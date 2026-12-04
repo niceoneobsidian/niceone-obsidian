@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import io
 import json
 import re
@@ -13,7 +15,6 @@ from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from uuid import uuid4
 
 from .client import NotionApiClient
 from .contracts import NotionApiResponse, NotionOperationContext, NotionOperationContract
@@ -29,6 +30,16 @@ class SignedDirectory:
     resource_id: str
     version_id: str
     url: str = field(repr=False)
+    request_id: str | None = None
+
+
+@dataclass(frozen=True)
+class PreparedSkillUpload:
+    skill_id: str
+    archive: bytes = field(repr=False)
+    body: bytes = field(repr=False)
+    content_type: str
+    payload_sha256: str
 
 
 @dataclass(frozen=True)
@@ -177,12 +188,14 @@ def build_skill_archive(files: Mapping[str, bytes]) -> bytes:
     _validate_skill_markdown(normalized[skill_paths[0]])
 
     output = io.BytesIO()
-    with tarfile.open(fileobj=output, mode="w:gz") as tar:
-        for path, content in sorted(normalized.items()):
-            info = tarfile.TarInfo(path)
-            info.size = len(content)
-            info.mode = 0o644
-            tar.addfile(info, io.BytesIO(content))
+    with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w") as tar:
+            for path, content in sorted(normalized.items()):
+                info = tarfile.TarInfo(path)
+                info.size = len(content)
+                info.mode = 0o644
+                info.mtime = 0
+                tar.addfile(info, io.BytesIO(content))
     archive = output.getvalue()
     if len(archive) > MAX_SKILL_ARCHIVE_BYTES:
         raise ValueError("skill archive exceeds the 20 MiB Notion upload limit")
@@ -238,7 +251,7 @@ class NotionAgentSkillsClient:
             context=context,
             path_params={"plugin_id": plugin_id},
         )
-        return self._signed_directory(response.payload)
+        return self._signed_directory(response.payload, response.request_id)
 
     def get_skill_directory(
         self,
@@ -251,7 +264,7 @@ class NotionAgentSkillsClient:
             context=context,
             path_params={"skill_id": skill_id},
         )
-        return self._signed_directory(response.payload)
+        return self._signed_directory(response.payload, response.request_id)
 
     def download_plugin(
         self,
@@ -289,30 +302,69 @@ class NotionAgentSkillsClient:
         _validate_skill_markdown(files[skill_files[0]])
         return SkillArchive(files=files, version_id=directory.version_id)
 
-    def upload_skill(
+    def prepare_skill_upload(
         self,
         skill_id: str,
         files: Mapping[str, bytes],
         *,
         context: NotionOperationContext,
-    ) -> NotionApiResponse:
+    ) -> PreparedSkillUpload:
         archive = build_skill_archive(files)
-        boundary = "ois-ncep-" + uuid4().hex
+        boundary = "ois-ncep-" + hashlib.sha256(archive).hexdigest()[:32]
         body = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="file"; filename="skill.tar.gz"\r\n'
             "Content-Type: application/gzip\r\n\r\n"
         ).encode("ascii") + archive + f"\r\n--{boundary}--\r\n".encode("ascii")
-        return self._client.request(
-            self._operation("provider.notion.agent_skills.upload"),
+        operation = self._operation("provider.notion.agent_skills.upload")
+        content_type = f"multipart/form-data; boundary={boundary}"
+        payload_sha256 = self._client.compute_approval_digest(
+            operation=operation,
             context=context,
+            target_resource_id=skill_id,
             path_params={"skill_id": skill_id},
+            query={},
+            body=None,
             raw_body=body,
-            content_type=f"multipart/form-data; boundary={boundary}",
+        )
+        return PreparedSkillUpload(
+            skill_id=skill_id,
+            archive=archive,
+            body=body,
+            content_type=content_type,
+            payload_sha256=payload_sha256,
+        )
+
+    def upload_skill(
+        self,
+        prepared: PreparedSkillUpload,
+        *,
+        context: NotionOperationContext,
+    ) -> NotionApiResponse:
+        operation = self._operation("provider.notion.agent_skills.upload")
+        response = self._client.request(
+            operation,
+            context=context,
+            path_params={"skill_id": prepared.skill_id},
+            raw_body=prepared.body,
+            content_type=prepared.content_type,
+        )
+        directory = self.get_skill_directory(prepared.skill_id, context=context)
+        if not response.payload.get("version_id") or response.payload.get("version_id") != directory.version_id:
+            raise RuntimeError("Notion skill upload version_id did not match read-back")
+        from dataclasses import replace
+
+        return replace(
+            response,
+            read_back_verified=True,
+            read_back_request_id=directory.request_id,
         )
 
     @staticmethod
-    def _signed_directory(payload: Mapping[str, Any]) -> SignedDirectory:
+    def _signed_directory(
+        payload: Mapping[str, Any],
+        request_id: str | None = None,
+    ) -> SignedDirectory:
         resource_id = str(payload.get("id", ""))
         version_id = str(payload.get("version_id", ""))
         url = str(payload.get("url", ""))
@@ -320,7 +372,12 @@ class NotionAgentSkillsClient:
             raise ValueError("Notion Agent Skills response is missing directory metadata")
         if len(version_id) != 64:
             raise ValueError("Notion Agent Skills version_id must be a 64-character opaque hash")
-        return SignedDirectory(resource_id=resource_id, version_id=version_id, url=url)
+        return SignedDirectory(
+            resource_id=resource_id,
+            version_id=version_id,
+            url=url,
+            request_id=request_id,
+        )
 
 
 class NotionPluginClient:
