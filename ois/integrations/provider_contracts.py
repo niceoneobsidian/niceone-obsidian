@@ -68,6 +68,18 @@ PROVIDER_CAPABILITIES = (
         max_retries=3,
     ),
     CapabilityContract(
+        capability_id="provider.notion.workspace.search",
+        version="1.0.0",
+        description="Read Notion workspace objects into OIS evidence through the source gateway.",
+        permissions=("notion.workspace.read",),
+        allowed_domains=("integration",),
+        risk_level=RiskLevel.LOW,
+        side_effects=SideEffectLevel.NONE,
+        idempotent=True,
+        timeout_seconds=30.0,
+        max_retries=2,
+    ),
+    CapabilityContract(
         capability_id="provider.sportmonks.football.v3",
         version="1.0.0",
         description="Read Sportmonks football data through the governed source gateway.",
