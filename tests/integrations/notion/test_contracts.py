@@ -87,6 +87,25 @@ def test_operation_context_is_workspace_bound_and_immutable() -> None:
         context.workspace_id = "workspace-b"
 
 
+def test_operation_context_rejects_cross_tenant_or_wrong_provider_credentials() -> None:
+    with pytest.raises(PermissionError, match="another tenant"):
+        NotionOperationContext(
+            tenant_id="tenant-a",
+            workspace_id="workspace-a",
+            actor_id="actor-a",
+            credential_ref=CredentialRef("notion-credential-a", "tenant-b", "notion"),
+            correlation_id="correlation-a",
+        )
+    with pytest.raises(PermissionError, match="Notion provider"):
+        NotionOperationContext(
+            tenant_id="tenant-a",
+            workspace_id="workspace-a",
+            actor_id="actor-a",
+            credential_ref=CredentialRef("notion-credential-a", "tenant-a", "github"),
+            correlation_id="correlation-a",
+        )
+
+
 def test_notion_registry_exposes_read_contracts_without_enabling_provider() -> None:
     capabilities = build_notion_capability_registry()
     tools = build_notion_tool_registry()
