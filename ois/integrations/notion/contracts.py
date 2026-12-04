@@ -56,6 +56,8 @@ class NotionProviderConfig:
             parsed_base_url.scheme != "https"
             or parsed_base_url.hostname != "api.notion.com"
             or parsed_base_url.port not in {None, 443}
+            or parsed_base_url.username is not None
+            or parsed_base_url.password is not None
             or parsed_base_url.path not in {"", "/"}
             or parsed_base_url.query
             or parsed_base_url.fragment
