@@ -4,19 +4,29 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .contracts import NotionOperationContract
+
 from ois.kernel.contracts import CapabilityContract, ToolContract
 from ois.kernel.types import RiskLevel, SideEffectLevel
 from ois.registries.core import CapabilityRegistry, ToolRegistry
-
-from .contracts import NotionOperationContract
 
 
 _READ_OPERATIONS = (
     ("workspace.search", "POST", "/v1/search", "notion.workspace.read"),
     ("pages.retrieve", "GET", "/v1/pages/{page_id}", "notion.pages.read"),
     ("blocks.children.list", "GET", "/v1/blocks/{block_id}/children", "notion.blocks.read"),
-    ("data_sources.retrieve", "GET", "/v1/data_sources/{data_source_id}", "notion.data_sources.read"),
-    ("data_sources.query", "POST", "/v1/data_sources/{data_source_id}/query", "notion.data_sources.read"),
+    (
+        "data_sources.retrieve",
+        "GET",
+        "/v1/data_sources/{data_source_id}",
+        "notion.data_sources.read",
+    ),
+    (
+        "data_sources.query",
+        "POST",
+        "/v1/data_sources/{data_source_id}/query",
+        "notion.data_sources.read",
+    ),
     ("agent_skills.list", "GET", "/v1/agent-skills", "notion.skills.read"),
     ("agent_skills.download", "GET", "/v1/agent-skills/{skill_id}", "notion.skills.read"),
     ("plugins.list", "GET", "/v1/agent-plugins", "notion.plugins.read"),
@@ -27,7 +37,12 @@ _WRITE_OPERATIONS = (
     ("pages.create", "POST", "/v1/pages", "notion.pages.write"),
     ("pages.update", "PATCH", "/v1/pages/{page_id}", "notion.pages.write"),
     ("blocks.append", "PATCH", "/v1/blocks/{block_id}/children", "notion.blocks.write"),
-    ("data_sources.update", "PATCH", "/v1/data_sources/{data_source_id}", "notion.data_sources.write"),
+    (
+        "data_sources.update",
+        "PATCH",
+        "/v1/data_sources/{data_source_id}",
+        "notion.data_sources.write",
+    ),
     ("agent_skills.upload", "POST", "/v1/agent-skills", "notion.skills.write"),
 )
 
