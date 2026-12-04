@@ -197,6 +197,8 @@ class NotionApiResponse:
     has_more: bool = False
     rate_limit_remaining: int | None = None
     retry_after_seconds: float | None = None
+    read_back_verified: bool = False
+    read_back_request_id: str | None = None
 
     def __post_init__(self) -> None:
         if not 100 <= self.status_code <= 599:
