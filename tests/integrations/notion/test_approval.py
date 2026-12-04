@@ -12,7 +12,7 @@ from ois.integrations.notion.approval import (
     PostgresNotionApprovalVerifier,
     create_notion_write_approval,
 )
-from ois.integrations.notion.client import NotionApiClient, NotionTransportResponse
+from ois.integrations.notion.client import NotionApiClient, NotionApiError, NotionTransportResponse
 from ois.integrations.notion.contracts import NotionOperationContext, NotionProviderConfig
 from ois.integrations.notion.registry import NOTION_OPERATIONS
 
@@ -390,6 +390,6 @@ def test_mutation_transport_failure_is_not_retried():
             expires_at=datetime.now(UTC) + timedelta(minutes=5),
         )
     )
-    with pytest.raises(Exception):
+    with pytest.raises(NotionApiError):
         client.request(operation, context=context, body=body)
     assert transport.calls == 1
