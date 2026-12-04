@@ -37,6 +37,8 @@ def test_notion_provider_config_defaults_to_versioned_https_and_disabled() -> No
             read_enabled=True,
             certificate_status="DISABLED_GATED",
         )
+    with pytest.raises(ValueError, match="operation flags require"):
+        NotionProviderConfig(read_enabled=True)
 
 
 def test_notion_provider_config_rejects_insecure_or_invalid_endpoint() -> None:
