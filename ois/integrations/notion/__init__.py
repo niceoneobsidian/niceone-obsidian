@@ -13,6 +13,7 @@ from .contracts import (
     NotionResourceRef,
     NotionWorkspaceSourceAdapter,
 )
+from .adapter import NotionPublicApiAdapter
 from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 from .registry import (
     NOTION_OPERATIONS,
@@ -31,6 +32,7 @@ __all__ = [
     "NotionOperationContract",
     "NotionProviderConfig",
     "NotionProviderAdapter",
+    "NotionPublicApiAdapter",
     "NotionWorkspaceSourceAdapter",
     "NotionWorkspaceSource",
     "notion_provider_config_from_environment",
