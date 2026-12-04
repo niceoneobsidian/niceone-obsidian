@@ -2,6 +2,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
+from ois.infrastructure.source_gateway.credentials import CredentialRef
+
 from ois.integrations.notion.contracts import (
     NOTION_API_VERSION,
     NOTION_PROVIDER_ID,
@@ -77,7 +79,7 @@ def test_operation_context_is_workspace_bound_and_immutable() -> None:
         tenant_id="tenant-a",
         workspace_id="workspace-a",
         actor_id="actor-a",
-        credential_ref="notion-credential-a",
+        credential_ref=CredentialRef("notion-credential-a", "tenant-a", "notion", ("read_content",)),
         correlation_id="correlation-a",
     )
     assert context.workspace_id == "workspace-a"
