@@ -193,8 +193,11 @@ class PostgresNotionApprovalVerifier:
                 ),
             )
             consumed = cursor.fetchone() is not None
+            if not consumed:
+                connection.rollback()
+                return False
             connection.commit()
-            return consumed
+            return True
 
 
 class ApprovalRequestStore(Protocol):
