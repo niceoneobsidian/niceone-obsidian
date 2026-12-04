@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 import tarfile
 from collections.abc import Mapping
@@ -149,6 +150,9 @@ def _validate_skill_markdown(content: bytes) -> None:
 def build_skill_archive(files: Mapping[str, bytes]) -> bytes:
     """Build and validate a gzip tar archive suitable for the Agent Skills API."""
     normalized: dict[str, bytes] = {}
+    total_size = 0
+    if len(files) > 5000:
+        raise ValueError("skill archive contains too many files")
     for raw_path, content in files.items():
         path = PurePosixPath(raw_path)
         if (
@@ -160,6 +164,9 @@ def build_skill_archive(files: Mapping[str, bytes]) -> bytes:
             raise ValueError("skill archive contains an unsafe path")
         if not isinstance(content, bytes):
             raise TypeError("skill archive file contents must be bytes")
+        total_size += len(content)
+        if total_size > MAX_UNCOMPRESSED_BYTES:
+            raise ValueError("skill archive uncompressed size exceeds the safety limit")
         normalized[str(path)] = content
     skill_paths = [path for path in normalized if PurePosixPath(path).name == "SKILL.md"]
     if len(skill_paths) != 1:
@@ -254,8 +261,18 @@ class NotionAgentSkillsClient:
     ) -> SkillArchive:
         directory = self.get_plugin_directory(plugin_id, context=context)
         files = read_safe_tar_gz(self._downloader.download(directory.url))
-        if "plugin.json" not in files and not any(path.endswith("/plugin.json") for path in files):
+        manifest_path = next(
+            (path for path in files if path == "plugin.json" or path.endswith("/plugin.json")),
+            None,
+        )
+        if manifest_path is None:
             raise ValueError("plugin archive is missing plugin.json")
+        try:
+            manifest = json.loads(files[manifest_path].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("plugin.json is not valid UTF-8 JSON") from exc
+        if not isinstance(manifest, dict):
+            raise ValueError("plugin.json must contain a JSON object")
         return SkillArchive(files=files, version_id=directory.version_id)
 
     def download_skill(
