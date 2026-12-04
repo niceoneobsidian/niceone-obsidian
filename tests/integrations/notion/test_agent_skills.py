@@ -73,11 +73,19 @@ def test_plugin_and_skill_directory_routes_use_official_api_contracts():
             NotionApiResponse(200, {"results": [], "has_more": False}),
             NotionApiResponse(
                 200,
-                {"id": "plugin-1", "version_id": "a" * 64, "url": "https://s3.us-west-2.amazonaws.com/file"},
+                {
+                    "id": "plugin-1",
+                    "version_id": "a" * 64,
+                    "url": "https://s3.us-west-2.amazonaws.com/file",
+                },
             ),
             NotionApiResponse(
                 200,
-                {"id": "skill-1", "version_id": "b" * 64, "url": "https://s3.us-west-2.amazonaws.com/file"},
+                {
+                    "id": "skill-1",
+                    "version_id": "b" * 64,
+                    "url": "https://s3.us-west-2.amazonaws.com/file",
+                },
             ),
         ]
     )
