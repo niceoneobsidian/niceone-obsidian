@@ -345,3 +345,51 @@ def test_postgres_approval_verifier_rejects_wrong_workspace_before_consumption()
         payload_sha256="a" * 64,
     ) is False
     assert connection.consumed is False
+
+
+
+def test_mutation_transport_failure_is_not_retried():
+    operation = _operation()
+    approval_id = str(uuid4())
+    context = _context(approval_id)
+    body = {"parent": {"page_id": "parent-page"}, "properties": {"Name": {"title": []}}}
+    verifier = InMemoryNotionApprovalVerifier()
+
+    class ErrorTransport:
+        def __init__(self):
+            self.calls = 0
+
+        def send(self, **kwargs):
+            self.calls += 1
+            return NotionTransportResponse(
+                503,
+                {"x-request-id": "write-failed"},
+                b'{"code":"internal_server_error"}',
+            )
+
+    transport = ErrorTransport()
+    client = _client(verifier, transport)
+    digest = client.compute_approval_digest(
+        operation=operation,
+        context=context,
+        target_resource_id="parent-page",
+        path_params={},
+        query={},
+        body=body,
+        raw_body=None,
+    )
+    verifier.add_grant(
+        NotionApprovalBinding(
+            approval_id=approval_id,
+            tenant_id="tenant-a",
+            workspace_id="workspace-a",
+            capability_id=operation.capability_id,
+            operation_version=operation.version,
+            resource_id="parent-page",
+            payload_sha256=digest,
+            expires_at=datetime.now(UTC) + timedelta(minutes=5),
+        )
+    )
+    with pytest.raises(Exception):
+        client.request(operation, context=context, body=body)
+    assert transport.calls == 1
