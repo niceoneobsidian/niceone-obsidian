@@ -65,6 +65,8 @@ class NotionProviderConfig:
             raise ValueError("Notion API base URL must use HTTPS")
         if not self.api_version:
             raise ValueError("api_version is required")
+        if self.certificate_status not in {"VERIFIED", "DISABLED_GATED", "INTERNAL_GATED"}:
+            raise ValueError("invalid Notion provider certificate status")
         if self.timeout_seconds <= 0:
             raise ValueError("timeout must be positive")
         if self.max_response_bytes <= 0:
