@@ -27,8 +27,17 @@ class ExecutionMetadataNotionContextResolver:
 
     def resolve(self, request: InvocationRequest) -> NotionOperationContext:
         metadata = request.execution.metadata
-        credential_ref = metadata.get("notion_credential_ref")
-        if not isinstance(credential_ref, CredentialRef):
+        credential_value = metadata.get("notion_credential_ref")
+        if isinstance(credential_value, CredentialRef):
+            credential_ref = credential_value
+        elif isinstance(credential_value, Mapping):
+            credential_ref = CredentialRef(
+                credential_id=str(credential_value.get("credential_id", "")),
+                tenant_id=str(credential_value.get("tenant_id", "")),
+                provider=str(credential_value.get("provider", "")),
+                scopes=tuple(str(scope) for scope in credential_value.get("scopes", ())),
+            )
+        else:
             raise PermissionError("trusted Notion credential reference is missing")
         workspace_id = str(metadata.get("notion_workspace_id", ""))
         actor_id = str(metadata.get("actor_id", ""))
@@ -83,6 +92,11 @@ class NotionOperationCapability:
                 raise ValueError("Notion query must be an object")
             if path_params is not None and not isinstance(path_params, Mapping):
                 raise ValueError("Notion path_params must be an object")
+            if path_params is not None and not all(
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in path_params.items()
+            ):
+                raise ValueError("Notion path_params keys and values must be strings")
 
             if operation.capability_id == "provider.notion.agent_skills.upload":
                 if self._skills_client is None:
