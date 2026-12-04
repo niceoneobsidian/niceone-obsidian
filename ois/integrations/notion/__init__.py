@@ -13,6 +13,7 @@ from .contracts import (
     NotionResourceRef,
     NotionWorkspaceSourceAdapter,
 )
+from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 from .registry import (
     NOTION_OPERATIONS,
     build_notion_capability_registry,
@@ -31,6 +32,8 @@ __all__ = [
     "NotionProviderConfig",
     "NotionProviderAdapter",
     "NotionWorkspaceSourceAdapter",
+    "NotionWorkspaceSource",
+    "notion_provider_config_from_environment",
     "NotionResourceRef",
     "build_notion_capability_registry",
     "build_notion_tool_registry",
