@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from ois.infrastructure.source_adapters.base import SourceAdapter
 from ois.infrastructure.source_gateway.contracts import SourceSpec
@@ -50,10 +51,18 @@ class NotionProviderConfig:
     def __post_init__(self) -> None:
         if self.provider_id != NOTION_PROVIDER_ID:
             raise ValueError("provider_id must be 'notion'")
-        if not self.api_base_url.startswith("https://"):
-            raise ValueError("Notion API base URL must use HTTPS")
-        if not self.api_version:
-            raise ValueError("api_version is required")
+        parsed_base_url = urlsplit(self.api_base_url)
+        if (
+            parsed_base_url.scheme != "https"
+            or parsed_base_url.hostname != "api.notion.com"
+            or parsed_base_url.port not in {None, 443}
+            or parsed_base_url.path not in {"", "/"}
+            or parsed_base_url.query
+            or parsed_base_url.fragment
+        ):
+            raise ValueError("Notion API base URL must be the official HTTPS api.notion.com origin")
+        if self.api_version != NOTION_API_VERSION:
+            raise ValueError(f"Notion API version is pinned to {NOTION_API_VERSION}")
         if self.certificate_status not in {"VERIFIED", "DISABLED_GATED", "INTERNAL_GATED"}:
             raise ValueError("invalid Notion provider certificate status")
         if self.timeout_seconds <= 0:
