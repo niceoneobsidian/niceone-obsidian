@@ -1,6 +1,15 @@
 """Governed Notion provider integration for OIS."""
 
 from .adapter import NotionPublicApiAdapter
+from .agent_skills import (
+    NotionAgentSkillsClient,
+    NotionPluginClient,
+    SignedArchiveDownloader,
+    SkillArchive,
+    SignedDirectory,
+    build_skill_archive,
+    read_safe_tar_gz,
+)
 from .contracts import (
     NOTION_API_VERSION,
     NOTION_PROVIDER_ID,
@@ -33,6 +42,13 @@ __all__ = [
     "NotionProviderConfig",
     "NotionProviderAdapter",
     "NotionPublicApiAdapter",
+    "NotionAgentSkillsClient",
+    "NotionPluginClient",
+    "SignedArchiveDownloader",
+    "SkillArchive",
+    "SignedDirectory",
+    "build_skill_archive",
+    "read_safe_tar_gz",
     "NotionWorkspaceSourceAdapter",
     "NotionWorkspaceSource",
     "notion_provider_config_from_environment",
