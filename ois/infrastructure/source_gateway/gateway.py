@@ -85,13 +85,25 @@ class SourceGateway:
     def _id(self) -> str:
         return str(uuid4())
 
-    def resolve_credential(self, ref: CredentialRef, scope: TenantScope) -> CredentialMaterial:
-        """Resolve tenant-scoped secret material for an authentication strategy."""
+    def resolve_credential(
+        self,
+        ref: CredentialRef,
+        scope: TenantScope,
+        *,
+        required_scopes: tuple[str, ...] = (),
+        expected_provider: str | None = None,
+    ) -> CredentialMaterial:
+        """Resolve provider- and tenant-scoped secret material."""
         if ref.tenant_id != scope.tenant_id:
             raise PermissionError("credential belongs to another tenant")
         if self._auth_manager is None:
             raise RuntimeError("credential resolver is not configured")
-        return self._auth_manager.resolve(ref, scope)
+        return self._auth_manager.resolve(
+            ref,
+            scope,
+            required_scopes=required_scopes,
+            expected_provider=expected_provider,
+        )
 
     def authenticate_request(
         self,
@@ -146,7 +158,12 @@ class SourceGateway:
 
         credential_verified = False
         if request.credential and self._auth_manager:
-            self.resolve_credential(request.credential, scope)
+            self.resolve_credential(
+                request.credential,
+                scope,
+                required_scopes=request.credential.scopes,
+                expected_provider=request.source_type or None,
+            )
             credential_verified = True
 
         rate_key = f"{request.tenant_id}:{request.workspace_id}:{request.source_id}"
