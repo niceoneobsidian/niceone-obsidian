@@ -13,7 +13,8 @@ from ois.integrations.notion.registry import NOTION_OPERATIONS
 class FakeClient:
     def __init__(self, responses=None):
         self.calls = []
-        self.responses = list(responses or [NotionApiResponse(200, {"object": "page", "id": "page-1"})])
+        default_response = NotionApiResponse(200, {"object": "page", "id": "page-1"})
+        self.responses = list(responses or [default_response])
 
     def request(self, operation, **kwargs):
         self.calls.append((operation, kwargs))
