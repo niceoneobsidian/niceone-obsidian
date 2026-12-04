@@ -1,7 +1,7 @@
 import pytest
 
 from ois.infrastructure.source_gateway.credentials import CredentialRef
-from ois.integrations.notion.adapter import NotionPublicApiAdapter
+from ois.integrations.notion.adapter import NotionPublicApiAdapter, NotionVerificationError
 from ois.integrations.notion.contracts import (
     NotionApiResponse,
     NotionOperationContext,
@@ -11,12 +11,13 @@ from ois.integrations.notion.registry import NOTION_OPERATIONS
 
 
 class FakeClient:
-    def __init__(self):
+    def __init__(self, responses=None):
         self.calls = []
+        self.responses = list(responses or [NotionApiResponse(200, {"object": "page", "id": "page-1"})])
 
     def request(self, operation, **kwargs):
         self.calls.append((operation, kwargs))
-        return NotionApiResponse(200, {"object": "page", "id": "page-1"})
+        return self.responses.pop(0)
 
 
 def _context():
@@ -95,3 +96,74 @@ def test_public_api_adapter_requires_explicit_path_parameters_without_resource()
             context=_context(),
         )
     assert client.calls == []
+
+
+
+def _write_context():
+    return NotionOperationContext(
+        tenant_id="tenant-a",
+        workspace_id="workspace-a",
+        actor_id="writer",
+        credential_ref=CredentialRef(
+            "notion-ref",
+            "tenant-a",
+            "notion",
+            ("insert_content", "read_content"),
+        ),
+        correlation_id="write-corr",
+        permission_scopes=("notion.pages.write", "notion.pages.read"),
+        approval_ref="approval-1",
+    )
+
+
+def test_page_create_requires_successful_read_back():
+    expected = {
+        "parent": {"page_id": "parent-page"},
+        "properties": {"Name": {"title": []}},
+    }
+    client = FakeClient(
+        [
+            NotionApiResponse(200, {"id": "page-new", "object": "page"}, request_id="write-1"),
+            NotionApiResponse(
+                200,
+                {
+                    "id": "page-new",
+                    "parent": expected["parent"],
+                    "properties": expected["properties"],
+                },
+                request_id="read-1",
+            ),
+        ]
+    )
+    adapter = NotionPublicApiAdapter(client)
+
+    result = adapter.execute(
+        _operation("provider.notion.pages.create"),
+        context=_write_context(),
+        payload=expected,
+    )
+
+    assert result.read_back_verified is True
+    assert result.read_back_request_id == "read-1"
+    assert len(client.calls) == 2
+    assert client.calls[1][0].capability_id == "provider.notion.pages.retrieve"
+
+
+def test_page_create_read_back_mismatch_is_not_reported_as_success():
+    client = FakeClient(
+        [
+            NotionApiResponse(200, {"id": "page-new", "object": "page"}),
+            NotionApiResponse(
+                200,
+                {"id": "page-new", "properties": {"Name": {"title": []}}},
+            ),
+        ]
+    )
+    adapter = NotionPublicApiAdapter(client)
+
+    with pytest.raises(NotionVerificationError, match="read-back mismatch"):
+        adapter.execute(
+            _operation("provider.notion.pages.create"),
+            context=_write_context(),
+            payload={"parent": {"page_id": "parent-page"}},
+        )
