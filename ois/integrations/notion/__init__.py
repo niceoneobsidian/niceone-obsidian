@@ -45,6 +45,7 @@ from .registry import (
     build_notion_capability_registry,
     build_notion_tool_registry,
 )
+from .runtime import NotionProviderRuntime, build_notion_provider_runtime
 from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 
 __all__ = [
@@ -63,6 +64,8 @@ __all__ = [
     "NotionOperationContext",
     "NotionOperationContract",
     "NotionProviderConfig",
+    "NotionProviderRuntime",
+    "build_notion_provider_runtime",
     "NotionProviderAdapter",
     "NotionPublicApiAdapter",
     "NotionVerificationError",
