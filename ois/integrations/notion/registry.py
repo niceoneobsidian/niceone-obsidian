@@ -27,10 +27,19 @@ _READ_OPERATIONS = (
         "/v1/data_sources/{data_source_id}/query",
         "notion.data_sources.read",
     ),
-    ("agent_skills.list", "GET", "/v1/agent-skills", "notion.skills.read"),
-    ("agent_skills.download", "GET", "/v1/agent-skills/{skill_id}", "notion.skills.read"),
-    ("plugins.list", "GET", "/v1/agent-plugins", "notion.plugins.read"),
-    ("plugins.download", "GET", "/v1/agent-plugins/{plugin_id}", "notion.plugins.read"),
+    ("agent_plugins.list", "GET", "/v1/ai/plugins", "notion.plugins.read"),
+    (
+        "agent_plugins.retrieve",
+        "GET",
+        "/v1/ai/plugins/{plugin_id}",
+        "notion.plugins.read",
+    ),
+    (
+        "agent_skills.retrieve",
+        "GET",
+        "/v1/ai/skills/{skill_id}",
+        "notion.skills.read",
+    ),
 )
 
 _WRITE_OPERATIONS = (
@@ -43,7 +52,12 @@ _WRITE_OPERATIONS = (
         "/v1/data_sources/{data_source_id}",
         "notion.data_sources.write",
     ),
-    ("agent_skills.upload", "POST", "/v1/agent-skills", "notion.skills.write"),
+    (
+        "agent_skills.upload",
+        "POST",
+        "/v1/ai/skills/{skill_id}/upload",
+        "notion.skills.write",
+    ),
 )
 
 
