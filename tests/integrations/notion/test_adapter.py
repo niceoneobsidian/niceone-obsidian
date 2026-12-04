@@ -90,7 +90,7 @@ def test_public_api_adapter_rejects_wrong_resource_type():
 def test_public_api_adapter_requires_explicit_path_parameters_without_resource():
     client = FakeClient()
     adapter = NotionPublicApiAdapter(client)
-    with pytest.raises(ValueError, match="missing Notion path parameters"):
+    with pytest.raises(PermissionError, match="workspace-bound NotionResourceRef"):
         adapter.execute(
             _operation("provider.notion.pages.retrieve"),
             context=_context(),
