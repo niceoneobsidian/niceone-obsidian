@@ -248,7 +248,12 @@ def test_oversized_and_invalid_json_responses_fail_closed():
     malformed = NotionTransportResponse(200, {}, b"{not-json")
     client = _client(FakeTransport([malformed]))
     with pytest.raises(NotionApiError, match="invalid_response_json"):
-        client.request(_page_read(), context=_context())
+        client.request(
+            _page_read(),
+            context=_context(),
+            resource=_resource(),
+            path_params={"page_id": "page-1"},
+        )
 
 
 def test_path_parameters_cannot_escape_endpoint():
