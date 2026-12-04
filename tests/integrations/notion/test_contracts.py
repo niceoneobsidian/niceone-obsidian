@@ -30,6 +30,14 @@ def test_notion_provider_config_defaults_to_versioned_https_and_disabled() -> No
     assert config.enabled is False
     assert config.read_enabled is False
     assert config.write_enabled is False
+    assert config.certificate_status == "DISABLED_GATED"
+
+    with pytest.raises(PermissionError, match="certificate is not VERIFIED"):
+        NotionProviderConfig(
+            enabled=True,
+            read_enabled=True,
+            certificate_status="DISABLED_GATED",
+        )
 
 
 def test_notion_provider_config_rejects_insecure_or_invalid_endpoint() -> None:
