@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from collections.abc import Mapping
 from typing import Any
 
@@ -56,11 +57,13 @@ class NotionWorkspaceSource:
         self._page_size = page_size
         self._search_query = search_query
 
-    @staticmethod
-    def spec() -> SourceSpec:
+    def spec(self) -> SourceSpec:
         from .contracts import NOTION_SOURCE_SPEC
 
-        return NOTION_SOURCE_SPEC
+        return replace(
+            NOTION_SOURCE_SPEC,
+            enabled=self._config.enabled and self._config.read_enabled,
+        )
 
     def ingest(
         self,
