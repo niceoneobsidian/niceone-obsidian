@@ -140,7 +140,9 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
             ),
             "POLICY": ConformanceEvidence(
                 "UNKNOWN",
-                note="Kernel capability execution and exact approval verification remain in progress.",
+                note=(
+                    "Kernel capability execution and exact approval verification remain in progress."
+                ),
             ),
             "RATE LIMIT": ConformanceEvidence(
                 "UNKNOWN",
@@ -158,7 +160,9 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
             ),
             "IDEMPOTENCY": ConformanceEvidence(
                 "UNKNOWN",
-                note="External mutation idempotency and ambiguous-outcome reconciliation remain gated.",
+                note=(
+                    "External mutation idempotency and ambiguous-outcome reconciliation remain gated."
+                ),
             ),
             "EVENTS": ConformanceEvidence(
                 "N/A",
@@ -179,7 +183,10 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
             ),
             "STRUCTURAL TEST": ConformanceEvidence(
                 "IMPLEMENTED",
-                ("tests/integrations/notion/test_contracts.py", "tests/integrations/notion/test_registry.py"),
+                (
+                    "tests/integrations/notion/test_contracts.py",
+                    "tests/integrations/notion/test_registry.py",
+                ),
                 "Provider contract and registry structure tests are present.",
             ),
             "CONTRACT TEST": ConformanceEvidence(
@@ -207,7 +214,10 @@ def _notion_provider_conformance() -> ProviderConformanceMetadata:
                     "tests/integrations/notion/test_source.py",
                     "tests/integrations/notion/test_agent_skills.py",
                 ),
-                "Offline tests cover disabled access, scope failures, malformed responses and unsafe archives.",
+                (
+                    "Offline tests cover disabled access, scope failures, malformed responses "
+                    "and unsafe archives."
+                ),
             ),
             "CI GATE": ConformanceEvidence(
                 "UNKNOWN",
