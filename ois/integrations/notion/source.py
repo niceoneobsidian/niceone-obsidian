@@ -78,20 +78,19 @@ class NotionWorkspaceSource:
             for item in NOTION_OPERATIONS
             if item.operation.capability_id == "provider.notion.workspace.search"
         )
-        context = NotionOperationContext(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            actor_id="ois-source-ingestion",
-            credential_ref=credential_id,
-            correlation_id=f"notion-ingest:{tenant_id}:{workspace_id}",
-            permission_scopes=("notion.workspace.read",),
-            credential_scopes=("read_content",),
-        )
         credential = CredentialRef(
             credential_id=credential_id,
             tenant_id=tenant_id,
             provider=NOTION_PROVIDER_ID,
             scopes=("read_content",),
+        )
+        context = NotionOperationContext(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            actor_id="ois-source-ingestion",
+            credential_ref=credential,
+            correlation_id=f"notion-ingest:{tenant_id}:{workspace_id}",
+            permission_scopes=("notion.workspace.read",),
         )
 
         responses = []
