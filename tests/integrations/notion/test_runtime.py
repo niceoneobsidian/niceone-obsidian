@@ -1,3 +1,5 @@
+import pytest
+
 from ois.infrastructure.source_gateway.credentials import InMemoryCredentialResolver
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.approval import InMemoryNotionApprovalVerifier
@@ -22,11 +24,11 @@ def test_runtime_composition_wires_client_adapter_skills_source_and_spine():
     assert runtime.adapter.provider_id == "notion"
     assert runtime.source.source_id == "notion.api.workspace"
     assert runtime.source.spec().enabled is False
-    assert runtime.spine._capabilities.has("provider.notion.pages.retrieve", "1.0.0")
+    assert runtime.spine.registry.has("provider.notion.pages.retrieve", "1.0.0")
 
 
 def test_runtime_composition_rejects_ambiguous_authentication_sources():
-    with __import__("pytest").raises(ValueError, match="exactly one"):
+    with pytest.raises(ValueError, match="exactly one"):
         build_notion_provider_runtime(
             config=NotionProviderConfig(),
             auth_manager=CredentialAuthManager(InMemoryCredentialResolver({})),
