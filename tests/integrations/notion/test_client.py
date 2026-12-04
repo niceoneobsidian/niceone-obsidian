@@ -2,7 +2,10 @@ import json
 
 import pytest
 
-from ois.infrastructure.source_gateway.credentials import CredentialRef, InMemoryCredentialResolver
+from ois.infrastructure.source_gateway.credentials import (
+    CredentialRef,
+    InMemoryCredentialResolver,
+)
 from ois.infrastructure.source_gateway.gateway import SourceGateway
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.client import (
@@ -49,7 +52,12 @@ def _client(transport, *, enabled=True, read_enabled=True, sleep=None, workspace
     )
 
 
-def _context(*, permissions=("notion.pages.read",), credential_scopes=("read_content",), workspace="workspace-a"):
+def _context(
+    *,
+    permissions=("notion.pages.read",),
+    credential_scopes=("read_content",),
+    workspace="workspace-a",
+):
     return NotionOperationContext(
         tenant_id="tenant-a",
         workspace_id=workspace,
@@ -114,7 +122,12 @@ def test_public_api_client_pins_version_and_uses_scoped_bearer_credential():
 def test_public_api_client_encodes_query_values_and_keeps_cursor_opaque():
     transport = FakeTransport([
         _response(
-            payload={"object": "list", "results": [], "next_cursor": "OpaqueCursor_123", "has_more": True}
+            payload={
+                "object": "list",
+                "results": [],
+                "next_cursor": "OpaqueCursor_123",
+                "has_more": True,
+            }
         )
     ])
     client = _client(transport)
