@@ -198,3 +198,15 @@ def test_plugin_download_rejects_invalid_manifest_json():
     skills = NotionAgentSkillsClient(client, downloader=FakeDownloader(archive))
     with pytest.raises(ValueError, match="valid UTF-8 JSON"):
         skills.download_plugin("plugin-1", context=object())
+
+
+
+def test_signed_archive_downloader_allows_only_expected_s3_host_patterns():
+    assert SignedArchiveDownloader._is_allowed_s3_host("s3.amazonaws.com")
+    assert SignedArchiveDownloader._is_allowed_s3_host(
+        "prod-files-secure.s3.us-west-2.amazonaws.com"
+    )
+    assert not SignedArchiveDownloader._is_allowed_s3_host("evil.amazonaws.com")
+    assert not SignedArchiveDownloader._is_allowed_s3_host(
+        "s3.amazonaws.com.attacker.example"
+    )
