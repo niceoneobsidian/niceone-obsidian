@@ -89,18 +89,28 @@ def _descriptor(
     credential_scopes = ("read_content",)
     if write:
         credential_scopes = {
-            "pages.create": ("insert_content",),
-            "pages.update": ("update_content",),
-            "blocks.append": ("insert_content",),
-            "data_sources.update": ("update_content",),
+            "pages.create": ("insert_content", "read_content"),
+            "pages.update": ("update_content", "read_content"),
+            "blocks.append": ("insert_content", "read_content"),
+            "data_sources.update": ("update_content", "read_content"),
             "agent_skills.upload": ("read_content", "insert_content", "update_content"),
         }[suffix]
+    permissions = (permission,)
+    if write:
+        read_permission = {
+            "pages.create": "notion.pages.read",
+            "pages.update": "notion.pages.read",
+            "blocks.append": "notion.blocks.read",
+            "data_sources.update": "notion.data_sources.read",
+            "agent_skills.upload": "notion.skills.read",
+        }[suffix]
+        permissions = (permission, read_permission)
     operation = NotionOperationContract(
         capability_id=capability_id,
         version="1.0.0",
         method=method,
         endpoint=endpoint,
-        permissions=(permission,),
+        permissions=permissions,
         risk_level=risk,
         side_effects=effects,
         idempotent=not write,
