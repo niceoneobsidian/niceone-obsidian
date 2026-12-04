@@ -1,0 +1,112 @@
+import io
+import tarfile
+
+import pytest
+
+from ois.integrations.notion.agent_skills import (
+    NotionAgentSkillsClient,
+    NotionPluginClient,
+    SignedArchiveDownloader,
+    build_skill_archive,
+    read_safe_tar_gz,
+)
+from ois.integrations.notion.contracts import NotionApiResponse
+
+
+class FakeClient:
+    def __init__(self, responses=None):
+        self.responses = list(responses or [])
+        self.calls = []
+
+    def request(self, operation, **kwargs):
+        self.calls.append((operation, kwargs))
+        return self.responses.pop(0)
+
+
+def _skill_files():
+    return {
+        "SKILL.md": (
+            b"---\nname: test-skill\ndescription: A test skill.\n---\n\n"
+            b"# Test skill\n"
+        ),
+        "references/guide.md": b"# Guide\n",
+    }
+
+
+def test_build_skill_archive_round_trips_valid_skill_directory():
+    archive = build_skill_archive(_skill_files())
+    files = read_safe_tar_gz(archive)
+    assert files["SKILL.md"].startswith(b"---\n")
+    assert files["references/guide.md"] == b"# Guide\n"
+
+
+def test_build_skill_archive_requires_name_and_description_frontmatter():
+    with pytest.raises(ValueError, match="frontmatter missing"):
+        build_skill_archive({"SKILL.md": b"---\nname: no-description\n---\n"})
+
+
+def test_build_skill_archive_rejects_path_traversal():
+    with pytest.raises(ValueError, match="unsafe path"):
+        build_skill_archive({"../outside.txt": b"no"})
+
+
+def test_safe_archive_reader_rejects_symlink_entries():
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode="w:gz") as tar:
+        info = tarfile.TarInfo("skill/SKILL.md")
+        info.type = tarfile.SYMTYPE
+        info.linkname = "../../outside"
+        tar.addfile(info)
+    with pytest.raises(ValueError, match="unsupported link"):
+        read_safe_tar_gz(stream.getvalue())
+
+
+def test_signed_archive_downloader_rejects_non_s3_urls_before_network():
+    downloader = SignedArchiveDownloader()
+    with pytest.raises(ValueError, match="Amazon S3"):
+        downloader.download("https://example.com/skill.tar.gz")
+
+
+def test_plugin_and_skill_directory_routes_use_official_api_contracts():
+    client = FakeClient(
+        [
+            NotionApiResponse(200, {"results": [], "has_more": False}),
+            NotionApiResponse(
+                200,
+                {"id": "plugin-1", "version_id": "a" * 64, "url": "https://s3.us-west-2.amazonaws.com/file"},
+            ),
+            NotionApiResponse(
+                200,
+                {"id": "skill-1", "version_id": "b" * 64, "url": "https://s3.us-west-2.amazonaws.com/file"},
+            ),
+        ]
+    )
+    skills = NotionAgentSkillsClient(client)
+    plugins = NotionPluginClient(skills)
+    context = object()
+
+    listed = plugins.list_plugins(context=context)
+    plugin = plugins.get_plugin_directory("plugin-1", context=context)
+    skill = skills.get_skill_directory("skill-1", context=context)
+
+    assert listed.status_code == 200
+    assert plugin.version_id == "a" * 64
+    assert skill.version_id == "b" * 64
+    assert client.calls[0][0].endpoint == "/v1/ai/plugins"
+    assert client.calls[1][0].endpoint == "/v1/ai/plugins/{plugin_id}"
+    assert client.calls[2][0].endpoint == "/v1/ai/skills/{skill_id}"
+
+
+def test_upload_skill_uses_multipart_and_existing_skill_page_route():
+    client = FakeClient([NotionApiResponse(200, {"status": "completed", "version_id": "c" * 64})])
+    skills = NotionAgentSkillsClient(client)
+    context = object()
+    result = skills.upload_skill("skill-page-1", _skill_files(), context=context)
+
+    operation, kwargs = client.calls[0]
+    assert result.payload["status"] == "completed"
+    assert operation.endpoint == "/v1/ai/skills/{skill_id}/upload"
+    assert kwargs["path_params"] == {"skill_id": "skill-page-1"}
+    assert kwargs["content_type"].startswith("multipart/form-data; boundary=")
+    assert b"Content-Disposition: form-data; name=\"file\"" in kwargs["raw_body"]
+    assert b"SKILL.md" in kwargs["raw_body"]
