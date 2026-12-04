@@ -87,14 +87,41 @@ def validate_manifest(path: Path = DEFAULT_MANIFEST, expected_tools: int = 79) -
                 for item in entries.values()
             ):
                 errors.append(f"{workspace} access snapshot contains an invalid status")
+        if isinstance(tools, list):
+            unlisted = 0
+            for tool in tools:
+                if not isinstance(tool, dict) or not isinstance(tool.get("name"), str):
+                    continue
+                key = tool["name"].removeprefix("mcp__Notion__").removeprefix("notion_")
+                for workspace in WORKSPACES:
+                    expected = snapshots[workspace]["tools"].get(key, {"status": "unlisted"})
+                    actual = tool.get("workspace_access", {}).get(workspace, {})
+                    if actual.get("status") != expected.get("status"):
+                        errors.append(f"{tool['name']} access status disagrees with {workspace} snapshot")
+                    if expected.get("status") == "unlisted":
+                        unlisted += 1
+            if unlisted != 24:
+                errors.append("exactly 12 tools must be unlisted in each workspace")
 
     access_only = manifest.get("access_only_tools")
     if not isinstance(access_only, dict) or set(access_only) != WORKSPACES:
         errors.append("access_only_tools must contain both connected workspaces")
     else:
+        schema_names = {
+            name.removeprefix("mcp__Notion__").removeprefix("notion_")
+            for name in names
+        }
         for workspace, entries in access_only.items():
             if not isinstance(entries, dict) or len(entries) != 5:
                 errors.append(f"{workspace} must preserve the five access-only tools")
+                continue
+            if schema_names.intersection(entries):
+                errors.append(f"{workspace} access-only entries overlap the schema manifest")
+            if any(
+                not isinstance(item, dict) or item.get("status") not in VALID_ACCESS - {"unlisted"}
+                for item in entries.values()
+            ):
+                errors.append(f"{workspace} access-only entries contain an invalid status")
 
     status_vocabulary = set(manifest.get("status_vocabulary", []))
     if not VALID_ACCESS.issubset(status_vocabulary):
