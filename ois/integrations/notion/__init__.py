@@ -1,5 +1,6 @@
 """Governed Notion provider integration for OIS."""
 
+from .adapter import NotionPublicApiAdapter
 from .contracts import (
     NOTION_API_VERSION,
     NOTION_PROVIDER_ID,
@@ -13,13 +14,12 @@ from .contracts import (
     NotionResourceRef,
     NotionWorkspaceSourceAdapter,
 )
-from .adapter import NotionPublicApiAdapter
-from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 from .registry import (
     NOTION_OPERATIONS,
     build_notion_capability_registry,
     build_notion_tool_registry,
 )
+from .source import NotionWorkspaceSource, notion_provider_config_from_environment
 
 __all__ = [
     "NOTION_API_VERSION",
