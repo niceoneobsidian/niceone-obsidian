@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import gzip
 import io
-import json
 import re
 import tarfile
 from collections.abc import Mapping
@@ -17,7 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
 
 from .client import NotionApiClient
-from .contracts import NotionApiResponse, NotionOperationContext
+from .contracts import NotionApiResponse, NotionOperationContext, NotionOperationContract
 from .registry import NOTION_OPERATIONS
 
 MAX_SKILL_ARCHIVE_BYTES = 20 * 1024 * 1024
@@ -76,11 +74,16 @@ class SignedArchiveDownloader:
 
 def read_safe_tar_gz(archive: bytes) -> dict[str, bytes]:
     """Read a gzip tar archive without extracting paths or accepting links."""
+    if len(archive) > MAX_DOWNLOAD_BYTES:
+        raise ValueError("compressed archive exceeds the download size limit")
     files: dict[str, bytes] = {}
     total_size = 0
     try:
         with tarfile.open(fileobj=io.BytesIO(archive), mode="r:gz") as tar:
-            for member in tar.getmembers():
+            members = tar.getmembers()
+            if len(members) > 5000:
+                raise ValueError("archive contains too many entries")
+            for member in members:
                 path = PurePosixPath(member.name)
                 if (
                     path.is_absolute()
@@ -180,7 +183,7 @@ class NotionAgentSkillsClient:
         self._downloader = downloader or SignedArchiveDownloader()
 
     @staticmethod
-    def _operation(capability_id: str):
+    def _operation(capability_id: str) -> NotionOperationContract:
         return next(
             item.operation
             for item in NOTION_OPERATIONS
@@ -289,3 +292,39 @@ class NotionAgentSkillsClient:
         if len(version_id) != 64:
             raise ValueError("Notion Agent Skills version_id must be a 64-character opaque hash")
         return SignedDirectory(resource_id=resource_id, version_id=version_id, url=url)
+
+
+class NotionPluginClient:
+    """Focused plugin-directory facade over the Agent Skills API client."""
+
+    def __init__(self, skills_client: NotionAgentSkillsClient) -> None:
+        self._skills = skills_client
+
+    def list_plugins(
+        self,
+        *,
+        context: NotionOperationContext,
+        page_size: int = 100,
+        start_cursor: str | None = None,
+    ) -> NotionApiResponse:
+        return self._skills.list_plugins(
+            context=context,
+            page_size=page_size,
+            start_cursor=start_cursor,
+        )
+
+    def get_plugin_directory(
+        self,
+        plugin_id: str,
+        *,
+        context: NotionOperationContext,
+    ) -> SignedDirectory:
+        return self._skills.get_plugin_directory(plugin_id, context=context)
+
+    def download_plugin(
+        self,
+        plugin_id: str,
+        *,
+        context: NotionOperationContext,
+    ) -> SkillArchive:
+        return self._skills.download_plugin(plugin_id, context=context)
