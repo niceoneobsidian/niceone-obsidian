@@ -58,7 +58,10 @@ def validate_manifest(path: Path = DEFAULT_MANIFEST, expected_tools: int = 79) -
             errors.append(f"tools[{index}] is missing a name")
         else:
             names.append(name)
-        if not isinstance(tool.get("schema_declaration"), str) or not tool["schema_declaration"].strip():
+        if (
+            not isinstance(tool.get("schema_declaration"), str)
+            or not tool["schema_declaration"].strip()
+        ):
             errors.append(f"tools[{index}] is missing its schema declaration")
         access = tool.get("workspace_access")
         if not isinstance(access, dict) or set(access) != WORKSPACES:
