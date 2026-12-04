@@ -32,6 +32,7 @@ def test_capability_and_tool_contracts_have_matching_security_semantics() -> Non
         assert capability.idempotent == tool.idempotent == operation.idempotent
         assert capability.max_retries == tool.max_retries == operation.max_retries
         assert tool.requires_approval == operation.requires_approval
+        assert tool.source_id == "notion.api.workspace"
 
 
 def test_mutation_contracts_are_approval_gated_verified_and_not_retried() -> None:
