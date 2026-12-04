@@ -3,7 +3,10 @@ import pytest
 from ois.infrastructure.source_adapters.bootstrap import build_application_source_adapter_registry
 from ois.infrastructure.source_gateway.gateway import SourceResponse
 from ois.integrations.notion.contracts import NotionApiResponse, NotionProviderConfig
-from ois.integrations.notion.source import NotionWorkspaceSource, notion_provider_config_from_environment
+from ois.integrations.notion.source import (
+    NotionWorkspaceSource,
+    notion_provider_config_from_environment,
+)
 
 
 class FakeNotionClient:
