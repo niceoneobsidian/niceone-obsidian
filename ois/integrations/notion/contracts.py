@@ -26,18 +26,7 @@ NOTION_SOURCE_SPEC = SourceSpec(
     provider=NOTION_PROVIDER_ID,
     protocol="rest",
     version=NOTION_API_VERSION,
-    capabilities=(
-        "notion.workspace.search",
-        "notion.pages.read",
-        "notion.blocks.read",
-        "notion.data_sources.read",
-        "notion.skills.read",
-        "notion.plugins.read",
-        "notion.pages.write",
-        "notion.blocks.write",
-        "notion.data_sources.write",
-        "notion.skills.write",
-    ),
+    capabilities=("notion.workspace.search",),
     enabled=False,
 )
 
