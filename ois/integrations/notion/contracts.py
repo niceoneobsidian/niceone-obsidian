@@ -62,6 +62,8 @@ class NotionProviderConfig:
             raise ValueError("max_response_bytes must be positive")
         if self.write_enabled and not self.read_enabled:
             raise ValueError("write_enabled requires read_enabled")
+        if (self.read_enabled or self.write_enabled) and not self.enabled:
+            raise ValueError("Notion operation flags require the provider to be enabled")
         if self.enabled and not (self.read_enabled or self.write_enabled):
             raise ValueError("enabled provider requires at least one operation mode")
         if self.enabled and self.certificate_status != "VERIFIED":
