@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
+import re
 from typing import Any
 
 from .client import NotionApiClient
@@ -50,7 +50,9 @@ class NotionPublicApiAdapter:
         if resource is not None:
             resource.assert_scope(context.scope)
             if len(placeholders) != 1:
-                raise ValueError("a resource reference requires exactly one endpoint path parameter")
+                raise ValueError(
+                    "a resource reference requires exactly one endpoint path parameter"
+                )
             parameter = placeholders[0]
             expected_types = _RESOURCE_TYPES.get(parameter)
             if expected_types is not None and resource.resource_type not in expected_types:
