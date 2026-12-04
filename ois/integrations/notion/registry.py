@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from ois.kernel.contracts import CapabilityContract, ToolContract
 from ois.kernel.types import RiskLevel, SideEffectLevel
 from ois.registries.core import CapabilityRegistry, ToolRegistry
-
 from .contracts import NotionOperationContract
 
 
