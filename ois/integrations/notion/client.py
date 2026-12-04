@@ -138,6 +138,8 @@ class NotionApiClient:
         path_params: Mapping[str, str] | None = None,
         query: Mapping[str, object] | None = None,
         body: Mapping[str, Any] | None = None,
+        raw_body: bytes | None = None,
+        content_type: str = "application/json",
         resource: NotionResourceRef | None = None,
     ) -> NotionApiResponse:
         if not self._config.enabled:
@@ -166,19 +168,28 @@ class NotionApiClient:
 
         endpoint = self._format_endpoint(operation.endpoint, path_params or {})
         url = self._build_url(endpoint, query or {})
+        if body is not None and raw_body is not None:
+            raise ValueError("provide either JSON body or raw_body, not both")
+        if raw_body is not None and not content_type.startswith("multipart/form-data; boundary="):
+            raise ValueError("raw Notion uploads require multipart/form-data with a boundary")
+        request_body_bytes = (
+            raw_body
+            if raw_body is not None
+            else json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            if body is not None
+            else b""
+        )
         auth_request = AuthRequest(
             method=operation.method,
             url=url,
             headers={
                 "Accept": "application/json",
-                "Content-Type": "application/json",
+                "Content-Type": content_type,
                 "Notion-Version": self._config.api_version,
                 "User-Agent": "OIS-NCEP/0.1",
                 "X-OIS-Correlation-ID": context.correlation_id,
             },
-            body=json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-            if body is not None
-            else b"",
+            body=request_body_bytes,
         )
         if self._auth_manager is not None:
             material = self._auth_manager.resolve(
