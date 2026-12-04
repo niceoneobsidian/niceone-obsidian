@@ -206,7 +206,7 @@ class NotionApiClient:
             )
             if not target_resource_id:
                 raise PermissionError("Notion mutation approval must bind a target resource")
-            payload_sha256 = self._payload_digest(
+            payload_sha256 = self.compute_approval_digest(
                 operation=operation,
                 context=context,
                 target_resource_id=target_resource_id,
@@ -315,7 +315,7 @@ class NotionApiClient:
         return None
 
     @staticmethod
-    def _payload_digest(
+    def compute_approval_digest(
         *,
         operation: NotionOperationContract,
         context: NotionOperationContext,
