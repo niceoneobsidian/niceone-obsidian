@@ -373,7 +373,10 @@ class NotionAgentSkillsClient:
             content_type=prepared.content_type,
         )
         directory = self.get_skill_directory(prepared.skill_id, context=context)
-        if not response.payload.get("version_id") or response.payload.get("version_id") != directory.version_id:
+        if (
+            not response.payload.get("version_id")
+            or response.payload.get("version_id") != directory.version_id
+        ):
             raise RuntimeError("Notion skill upload version_id did not match read-back")
         return replace(
             response,
