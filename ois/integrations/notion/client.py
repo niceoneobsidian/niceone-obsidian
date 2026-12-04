@@ -185,7 +185,21 @@ class NotionApiClient:
                 + ", ".join(sorted(missing_provider_scopes))
             )
 
-        endpoint = self._format_endpoint(operation.endpoint, path_params or {})
+        resolved_path_params = dict(path_params or {})
+        placeholders = re.findall(r"{([a-zA-Z0-9_]+)}", operation.endpoint)
+        if placeholders and resource is None:
+            raise PermissionError(
+                "a tenant/workspace-bound NotionResourceRef is required for resource endpoints"
+            )
+        if resource is not None:
+            if len(placeholders) != 1:
+                raise ValueError("resource reference requires one endpoint path parameter")
+            parameter = placeholders[0]
+            existing = resolved_path_params.get(parameter)
+            if existing is not None and existing != resource.resource_id:
+                raise PermissionError("Notion resource conflicts with the requested path")
+            resolved_path_params[parameter] = resource.resource_id
+        endpoint = self._format_endpoint(operation.endpoint, resolved_path_params)
         url = self._build_url(endpoint, query or {})
         if body is not None and raw_body is not None:
             raise ValueError("provide either JSON body or raw_body, not both")
