@@ -6,6 +6,7 @@ from ois.integrations.notion.contracts import (
     NOTION_API_VERSION,
     NOTION_PROVIDER_ID,
     NOTION_SOURCE_ID,
+    NOTION_SOURCE_SPEC,
     NotionOperationContract,
     NotionOperationContext,
     NotionProviderConfig,
@@ -109,4 +110,7 @@ def test_notion_registry_exposes_read_contracts_without_enabling_provider() -> N
 
     assert NOTION_PROVIDER_ID == "notion"
     assert NOTION_SOURCE_ID == "notion.api.workspace"
+    assert NOTION_SOURCE_SPEC.provider == NOTION_PROVIDER_ID
+    assert NOTION_SOURCE_SPEC.source_id == NOTION_SOURCE_ID
+    assert NOTION_SOURCE_SPEC.enabled is False
     assert NOTION_API_VERSION == "2026-12-01"
