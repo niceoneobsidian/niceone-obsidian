@@ -156,7 +156,8 @@ class NotionPublicApiAdapter:
             expected = {
                 key: value
                 for key, value in (payload or {}).items()
-                if key in {"parent", "properties", "icon", "cover", "archived", "in_trash", "is_locked"}
+                if key
+                in {"parent", "properties", "icon", "cover", "archived", "in_trash", "is_locked"}
             }
             verified = (
                 read_back.payload.get("id") == resource_id
