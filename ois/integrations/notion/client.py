@@ -19,7 +19,6 @@ from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.kernel.types import SideEffectLevel
 
 from .contracts import (
-    NOTION_API_BASE_URL,
     NOTION_PROVIDER_ID,
     NotionApiResponse,
     NotionOperationContext,
@@ -50,7 +49,15 @@ class NotionTransport(Protocol):
 
 
 class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req: Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+    def redirect_request(
+        self,
+        req: Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> None:
         return None
 
 
@@ -159,7 +166,9 @@ class NotionApiClient:
             raise PermissionError(
                 "missing OIS permissions: " + ", ".join(sorted(missing_permissions))
             )
-        missing_provider_scopes = set(operation.credential_scopes) - set(context.credential_ref.scopes)
+        missing_provider_scopes = set(operation.credential_scopes) - set(
+            context.credential_ref.scopes
+        )
         if missing_provider_scopes:
             raise PermissionError(
                 "missing Notion connection capabilities: "
@@ -210,7 +219,9 @@ class NotionApiClient:
                 expected_provider=NOTION_PROVIDER_ID,
             )
         request_body = authenticated.body or None
-        retryable_operation = operation.idempotent and operation.side_effects is SideEffectLevel.NONE
+        retryable_operation = (
+            operation.idempotent and operation.side_effects is SideEffectLevel.NONE
+        )
         last_response: NotionTransportResponse | None = None
 
         for attempt in range(operation.max_retries + 1):
@@ -300,7 +311,11 @@ class NotionApiClient:
             try:
                 parsed = json.loads(response.body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                raise NotionApiError(response.status_code, "invalid_response_json", request_id) from exc
+                raise NotionApiError(
+                    response.status_code,
+                    "invalid_response_json",
+                    request_id,
+                ) from exc
             if not isinstance(parsed, Mapping):
                 raise NotionApiError(response.status_code, "invalid_response_shape", request_id)
             payload = parsed
@@ -316,7 +331,11 @@ class NotionApiClient:
             status_code=response.status_code,
             payload=payload,
             request_id=request_id,
-            next_cursor=str(payload["next_cursor"]) if payload.get("next_cursor") is not None else None,
+            next_cursor=(
+                str(payload["next_cursor"])
+                if payload.get("next_cursor") is not None
+                else None
+            ),
             has_more=bool(payload.get("has_more", False)),
             rate_limit_remaining=int(remaining) if remaining and remaining.isdigit() else None,
             retry_after_seconds=retry_after,
