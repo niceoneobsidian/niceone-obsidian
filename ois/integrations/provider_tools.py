@@ -100,6 +100,22 @@ PROVIDER_TOOLS = (
     ),
     ProviderToolDescriptor(
         ToolContract(
+            capability_id="provider.notion.workspace.search",
+            version="1.0.0",
+            description="Governed read-only Notion workspace source ingestion.",
+            permissions=("notion.workspace.read",),
+            allowed_domains=("integration",),
+            risk_level=RiskLevel.LOW,
+            side_effects=SideEffectLevel.NONE,
+            idempotent=True,
+            max_retries=2,
+            network_policy={"allowlist": ["api.notion.com"]},
+            secrets_required=("NOTION_CREDENTIAL_REF",),
+        ),
+        "notion.api.workspace",
+    ),
+    ProviderToolDescriptor(
+        ToolContract(
             capability_id="provider.sportmonks.football.v3",
             version="1.0.0",
             description="Governed read-only Sportmonks football source.",
