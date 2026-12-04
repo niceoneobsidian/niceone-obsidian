@@ -9,11 +9,11 @@ from ois.kernel.types import SideEffectLevel
 from ois.registries.core import DuplicateCapabilityError
 
 
-def test_notion_registries_expose_fourteen_unique_contracts() -> None:
+def test_notion_registries_expose_thirteen_unique_contracts() -> None:
     capabilities = build_notion_capability_registry()
     tools = build_notion_tool_registry()
 
-    assert len(NOTION_OPERATIONS) == 14
+    assert len(NOTION_OPERATIONS) == 13
     assert len(capabilities.list()) == 14
     assert len(tools.list()) == 14
     assert len({item.operation.capability_id for item in NOTION_OPERATIONS}) == 14
