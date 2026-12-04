@@ -10,6 +10,21 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-04-ncep-design.md`
 
+## Implementation Status — 2026-12-04
+
+**Tracking:** [Issue #270](https://github.com/niceoneobsidian/niceone-obsidian/issues/270) · [Draft PR #271](https://github.com/niceoneobsidian/niceone-obsidian/pull/271)
+
+- **WP1 contracts/registries:** implemented in `ois/integrations/notion/contracts.py` and `registry.py`; provider source/tool/capability registration is wired through OIS registries. Offline tests are present.
+- **WP2 Public API/source:** implemented in `client.py`, `adapter.py`, and `source.py`; request version is pinned to 2026-12-01, credentials are provider/tenant/workspace scoped, and resource IDs require `NotionResourceRef`.
+- **WP3 Agent Skills/Plugins:** read/list/download routes and safe archive handling are implemented. Skill upload uses a deterministic prepared archive, exact approval digest, and version_id read-back.
+- **WP4 ChatGPT MCP:** dated 79-schema manifest and two 72-entry workspace access snapshots are committed. Twelve schema names are unlisted in the access map; five access-map entries have no matching schema and are preserved separately.
+- **WP5 authorization/verification:** exact single-use approval verifier, Postgres consumption ledger migration, OIS Spine runtime capabilities, certificate gate and mutation read-back are implemented.
+- **WP6 offline tests:** tests are present for contracts, registry, client, adapter, source, Agent Skills, approvals, OIS Spine and runtime composition. CI results are pending/being reconciled; do not mark the package complete until green checks are confirmed.
+- **WP7 disposable workspace tests:** not implemented; no live Notion workspace was accessed.
+- **WP8 certificate/release:** no certificate status transition or provider activation has occurred. Notion remains `DISABLED_GATED`.
+
+The draft PR is intentionally not merge-ready. Do not merge or enable provider flags until all offline, security, CI and disposable-workspace gates pass.
+
 ## Global Constraints
 
 - Keep `NOTION_ENABLED=false`, `NOTION_READ_ENABLED=false`, and `NOTION_WRITE_ENABLED=false` in `.env.example`.
