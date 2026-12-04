@@ -6,9 +6,9 @@ from ois.infrastructure.source_gateway.auth import AuthRequest, AuthScheme
 from ois.infrastructure.source_gateway.credentials import (
     CredentialRef,
     InMemoryCredentialResolver,
+    TenantScope,
 )
 from ois.infrastructure.source_gateway.gateway import SourceGateway
-from ois.infrastructure.source_gateway.credentials import TenantScope
 from ois.infrastructure.source_gateway.manager import CredentialAuthManager
 from ois.integrations.notion.client import (
     NotionApiClient,
