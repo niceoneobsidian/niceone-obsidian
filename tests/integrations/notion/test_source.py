@@ -40,7 +40,7 @@ def test_workspace_source_ingests_all_search_pages(monkeypatch):
     import ois.integrations.notion.source as source_module
 
     fake_client = FakeNotionClient(
-        config=NotionProviderConfig(enabled=True, read_enabled=True),
+        config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True),
         gateway=None,
     )
     fake_client.responses = [
@@ -67,7 +67,7 @@ def test_workspace_source_ingests_all_search_pages(monkeypatch):
     monkeypatch.setattr(source_module, "NotionApiClient", lambda **kwargs: fake_client)
     gateway = FakeGateway()
     adapter = NotionWorkspaceSource(
-        config=NotionProviderConfig(enabled=True, read_enabled=True),
+        config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True),
         page_size=2,
         search_query="engineering",
     )
@@ -92,7 +92,7 @@ def test_workspace_source_ingests_all_search_pages(monkeypatch):
 
 def test_workspace_source_requires_a_credential_reference():
     adapter = NotionWorkspaceSource(
-        config=NotionProviderConfig(enabled=True, read_enabled=True)
+        config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True)
     )
     with pytest.raises(PermissionError, match="credential reference"):
         adapter.ingest(
@@ -106,7 +106,7 @@ def test_workspace_source_rejects_repeated_pagination_cursor(monkeypatch):
     import ois.integrations.notion.source as source_module
 
     fake_client = FakeNotionClient(
-        config=NotionProviderConfig(enabled=True, read_enabled=True),
+        config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True),
         gateway=None,
     )
     repeated = NotionApiResponse(
@@ -118,7 +118,7 @@ def test_workspace_source_rejects_repeated_pagination_cursor(monkeypatch):
     fake_client.responses = [repeated, repeated]
     monkeypatch.setattr(source_module, "NotionApiClient", lambda **kwargs: fake_client)
     adapter = NotionWorkspaceSource(
-        config=NotionProviderConfig(enabled=True, read_enabled=True)
+        config=NotionProviderConfig(enabled=True, certificate_status="VERIFIED", read_enabled=True)
     )
     with pytest.raises(RuntimeError, match="repeated cursor"):
         adapter.ingest(
