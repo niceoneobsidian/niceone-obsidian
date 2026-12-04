@@ -115,6 +115,7 @@ class NotionOperationContext:
     correlation_id: str
     invocation_id: str = ""
     permission_scopes: tuple[str, ...] = ()
+    credential_scopes: tuple[str, ...] = ()
     idempotency_key: str | None = None
     approval_ref: str | None = None
 
@@ -124,6 +125,7 @@ class NotionOperationContext:
         if not self.credential_ref:
             raise ValueError("credential_ref is required")
         object.__setattr__(self, "permission_scopes", tuple(sorted(set(self.permission_scopes))))
+        object.__setattr__(self, "credential_scopes", tuple(sorted(set(self.credential_scopes))))
 
     @property
     def scope(self) -> TenantScope:
@@ -143,6 +145,7 @@ class NotionOperationContract:
     idempotent: bool
     version: str = "1.0.0"
     max_retries: int = 0
+    credential_scopes: tuple[str, ...] = ("read_content",)
     requires_approval: bool = False
     read_back: bool = False
 
@@ -154,6 +157,7 @@ class NotionOperationContract:
             raise ValueError(f"unsupported HTTP method: {self.method}")
         object.__setattr__(self, "method", method)
         object.__setattr__(self, "permissions", tuple(self.permissions))
+        object.__setattr__(self, "credential_scopes", tuple(sorted(set(self.credential_scopes))))
         if self.max_retries < 0:
             raise ValueError("max_retries cannot be negative")
         if self.side_effects is SideEffectLevel.NONE:
