@@ -33,6 +33,7 @@ class FakeTransport:
 def _client(transport, *, enabled=True, read_enabled=True, sleep=None, workspace="workspace-a"):
     config = NotionProviderConfig(
         enabled=enabled,
+        certificate_status="VERIFIED",
         read_enabled=read_enabled,
         tenant_id="tenant-a",
         workspace_id=workspace,
@@ -82,6 +83,7 @@ def test_public_api_client_supports_source_gateway_authentication():
     )
     config = NotionProviderConfig(
         enabled=True,
+        certificate_status="VERIFIED",
         read_enabled=True,
         tenant_id="tenant-a",
         workspace_id="workspace-a",
