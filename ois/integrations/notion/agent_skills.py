@@ -37,9 +37,21 @@ class SkillArchive:
 
 
 class _AmazonS3RedirectHandler(HTTPRedirectHandler):
-    def redirect_request(self, req: Request, fp: Any, code: int, msg: str, headers: Any, newurl: str):
+    def redirect_request(
+        self,
+        req: Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ):
         parsed = urlsplit(newurl)
-        if parsed.scheme != "https" or not parsed.hostname or not parsed.hostname.endswith(".amazonaws.com"):
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or not parsed.hostname.endswith(".amazonaws.com")
+        ):
             return None
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
