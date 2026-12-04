@@ -53,6 +53,10 @@ class NotionPublicApiAdapter:
     ) -> NotionApiResponse:
         resolved_params = dict(path_params or {})
         placeholders = re.findall(r"{([a-zA-Z0-9_]+)}", operation.endpoint)
+        if placeholders and resource is None:
+            raise PermissionError(
+                "a tenant/workspace-bound NotionResourceRef is required for resource endpoints"
+            )
         if resource is not None:
             resource.assert_scope(context.scope)
             if len(placeholders) != 1:
@@ -126,10 +130,24 @@ class NotionPublicApiAdapter:
 
         if not resource_id:
             raise NotionVerificationError("Mutation response did not identify the target resource")
+        read_resource_type = {
+            "provider.notion.pages.create": "page",
+            "provider.notion.pages.update": "page",
+            "provider.notion.blocks.append": "block",
+            "provider.notion.data_sources.update": "data_source",
+            "provider.notion.agent_skills.upload": "page",
+        }[capability_id]
+        read_resource = NotionResourceRef(
+            tenant_id=context.tenant_id,
+            workspace_id=context.workspace_id,
+            resource_type=read_resource_type,
+            resource_id=resource_id,
+        )
         read_back = self._client.request(
             read_operation,
             context=context,
             path_params=read_params,
+            resource=read_resource,
         )
         if capability_id in {
             "provider.notion.pages.create",
