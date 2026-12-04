@@ -8,7 +8,7 @@ from ois.kernel.contracts import CapabilityContract, ToolContract
 from ois.kernel.types import RiskLevel, SideEffectLevel
 from ois.registries.core import CapabilityRegistry, ToolRegistry
 
-from .contracts import NotionOperationContract
+from .contracts import NOTION_SOURCE_ID, NotionOperationContract
 
 _READ_OPERATIONS = (
     ("workspace.search", "POST", "/v1/search", "notion.workspace.read"),
@@ -61,10 +61,17 @@ _WRITE_OPERATIONS = (
 
 
 @dataclass(frozen=True)
+class NotionToolContract(ToolContract):
+    """OIS tool contract carrying the canonical Notion source binding."""
+
+    source_id: str = NOTION_SOURCE_ID
+
+
+@dataclass(frozen=True)
 class NotionOperationDescriptor:
     operation: NotionOperationContract
     capability: CapabilityContract
-    tool: ToolContract
+    tool: NotionToolContract
 
 
 @dataclass(frozen=True)
@@ -131,7 +138,7 @@ def _descriptor(
         side_effects=effects,
         idempotent=not write,
     )
-    tool = ToolContract(
+    tool = NotionToolContract(
         capability_id=capability_id,
         version="1.0.0",
         description=capability.description,
