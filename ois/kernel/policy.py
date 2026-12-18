@@ -32,7 +32,8 @@ class DefaultPolicyEngine(PolicyEngine):
 
     Default behavior is deny-by-default for explicitly restricted conditions.
     More sophisticated RBAC/ABAC and tenant policy can be layered above this
-    interface later.
+    interface. Approval-required operations fail closed here because this
+    engine has no trusted approval-verification interface.
     """
 
     def __init__(
@@ -54,6 +55,12 @@ class DefaultPolicyEngine(PolicyEngine):
 
         if not decision.allowed:
             raise AuthorizationDenied("; ".join(decision.reasons))
+
+        if decision.requires_approval:
+            raise AuthorizationDenied(
+                "Human approval is required, but no trusted approval verifier "
+                "is configured for this execution boundary."
+            )
 
         return True
 
@@ -93,6 +100,7 @@ class DefaultPolicyEngine(PolicyEngine):
                 RiskLevel.CRITICAL,
             }
             or contract.side_effects == SideEffectLevel.IRREVERSIBLE
+            or bool(getattr(contract, "requires_approval", False))
         )
 
         return PolicyDecision(
