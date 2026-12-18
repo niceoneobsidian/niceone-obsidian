@@ -13,6 +13,7 @@ from ois.kernel import (
     InvocationStatus,
     RiskLevel,
     SideEffectLevel,
+    ToolContract,
 )
 
 
@@ -218,5 +219,32 @@ def test_runtime_missing_tenant_identity_is_denied():  # type: ignore
         raise AssertionError("Runtime should deny execution without tenant identity")
     except AuthorizationDenied:
         pass
+
+    assert capability.invoked is False
+
+
+def test_runtime_denies_tool_with_required_approval_before_invocation():  # type: ignore
+    capability = RecordingCapability(
+        ToolContract(
+            capability_id="test.runtime.policy",
+            version="1.0.0",
+            description="Runtime approval enforcement test",
+            requires_approval=True,
+        )
+    )
+
+    runtime = make_runtime(capability, DefaultPolicyEngine())
+    context = make_context()
+
+    try:
+        runtime.execute(
+            context=context,
+            capability_id="test.runtime.policy",
+            version="1.0.0",
+            input_data={},
+        )
+        raise AssertionError("Runtime must deny approval-required tools without verification")
+    except AuthorizationDenied as exc:
+        assert "approval" in str(exc).lower()
 
     assert capability.invoked is False
