@@ -7,6 +7,7 @@ from ois.kernel import (
     InvocationRequest,
     RiskLevel,
     SideEffectLevel,
+    ToolContract,
 )
 
 
@@ -164,6 +165,22 @@ def test_irreversible_action_requires_approval():  # type: ignore
     assert decision.requires_approval is True
 
 
+def test_tool_contract_explicitly_requires_approval():  # type: ignore
+    engine = DefaultPolicyEngine()
+
+    contract = ToolContract(
+        capability_id="test.policy",
+        version="1.0.0",
+        description="Tool approval policy test",
+        requires_approval=True,
+    )
+
+    decision = engine.evaluate(make_request(), contract)
+
+    assert decision.allowed is True
+    assert decision.requires_approval is True
+
+
 def test_authorize_raises_when_policy_denies():  # type: ignore
     engine = DefaultPolicyEngine()
 
@@ -181,3 +198,20 @@ def test_authorize_raises_when_policy_denies():  # type: ignore
         raise AssertionError("authorize() should raise AuthorizationDenied")
     except AuthorizationDenied:
         pass
+
+
+def test_authorize_fails_closed_when_approval_is_required():  # type: ignore
+    engine = DefaultPolicyEngine(maximum_risk=RiskLevel.HIGH)
+
+    contract = CapabilityContract(
+        capability_id="test.policy",
+        version="1.0.0",
+        description="Approval enforcement test",
+        risk_level=RiskLevel.HIGH,
+    )
+
+    try:
+        engine.authorize(make_request(), contract)
+        raise AssertionError("authorize() should deny without a trusted approval verifier")
+    except AuthorizationDenied as exc:
+        assert "approval" in str(exc).lower()
