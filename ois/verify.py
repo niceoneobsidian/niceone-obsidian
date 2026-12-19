@@ -47,7 +47,7 @@ def run_check(check: Check) -> tuple[str, int | None, str]:
     exe = executable(check)
     if exe is None:
         return "NOT_INSTALLED", None, "required executable is not installed"
-    command = (exe, *check.command[1:]) if check.command[0] == "python" else check.command
+    command = (exe, *check.command[1:])
     proc = subprocess.run(  # nosec B603 -- command tuples are static; shell execution is disabled
         command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
     )
