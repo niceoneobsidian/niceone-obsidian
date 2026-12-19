@@ -10,7 +10,7 @@ This document maps NCEP implementation controls to the current NUEGS control reg
 
 | NUEGS control | NCEP implementation evidence | Offline test evidence | Current status / limitation |
 |---|---|---|---|
-| `CORE-AUTH-001` | `ois/integrations/notion/client.py`; `ois/integrations/notion/approval.py`; `migrations/016_notion_approval_consumptions.sql` | `tests/integrations/notion/test_approval.py`; `test_client.py` | Provider/tenant scope and exact single-use approval implemented; CI confirmation pending |
+| `CORE-AUTH-001` | `ois/integrations/notion/client.py`; `ois/integrations/notion/approval.py`; `migrations/017_notion_approval_consumptions.sql` | `tests/integrations/notion/test_approval.py`; `test_client.py` | Provider/tenant scope and exact single-use approval implemented; CI confirmation pending |
 | `CORE-SCOPE-001` | `ois/integrations/notion/contracts.py`; `ois/integrations/notion/capabilities.py`; `ois/integrations/notion/adapter.py` | `tests/integrations/notion/test_contracts.py`; `test_adapter.py`; `test_capabilities.py` | Typed credential and resource references bind tenant/workspace; live workspace isolation test pending |
 | `CORE-SEC-001` | `ois/integrations/notion/client.py`; `ois/integrations/notion/agent_skills.py`; `.env.example` | `tests/integrations/notion/test_agent_skills.py`; `test_client.py` | Raw token example removed; signed URLs redacted; archive traversal/size checks implemented |
 | `CORE-TEST-001` | `tests/integrations/notion/` | All offline Notion contract tests | Offline coverage present; disposable-workspace tests and green final CI still outstanding |
