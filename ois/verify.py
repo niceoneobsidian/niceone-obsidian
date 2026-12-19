@@ -6,7 +6,7 @@ Runs the repository's CI gates locally and reports explicit verification states.
 from __future__ import annotations
 
 import shutil
-import subprocess
+import subprocess  # nosec B404 -- only fixed, allowlisted CI commands are executed
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,7 +48,7 @@ def run_check(check: Check) -> tuple[str, int | None, str]:
     if exe is None:
         return "NOT_INSTALLED", None, "required executable is not installed"
     command = (exe, *check.command[1:]) if check.command[0] == "python" else check.command
-    proc = subprocess.run(
+    proc = subprocess.run(  # nosec B603 -- command tuples are static; shell execution is disabled
         command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
     )
     return ("PASS" if proc.returncode == 0 else "FAIL"), proc.returncode, proc.stdout.strip()
