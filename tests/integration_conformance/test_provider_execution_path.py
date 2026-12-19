@@ -40,6 +40,7 @@ from ois.registries.core import CapabilityRegistry, ToolRegistry
 ROOT = Path(__file__).resolve().parents[2]
 REAL = build_application_source_adapter_registry()
 REGISTERED = list(REAL.list())
+ACTIVE_REGISTERED = [sid for sid in REGISTERED if REAL.spec(sid).enabled]
 TOOL_FOR = {d.source_id: d for d in PROVIDER_TOOLS}
 PERMS = {sid: TOOL_FOR[sid].contract.permissions for sid in REGISTERED}
 ALL_PERMS = {p for perms in PERMS.values() for p in perms}
@@ -112,7 +113,7 @@ def _run(path: ProviderExecutionPath, sid: str, **kw: Any):
 # ---- authorized path -------------------------------------------------------
 
 
-@pytest.mark.parametrize("sid", REGISTERED)
+@pytest.mark.parametrize("sid", ACTIVE_REGISTERED)
 def test_authorized_read_traverses_every_gate_in_order(sid: str) -> None:
     path, fakes = _path()
     result = _run(path, sid)
@@ -149,19 +150,19 @@ def _assert_denied(result: Any, fakes: dict[str, FakeAdapter], reason: str) -> N
     assert result.steps[-1].passed is False
 
 
-@pytest.mark.parametrize("sid", REGISTERED)
+@pytest.mark.parametrize("sid", ACTIVE_REGISTERED)
 def test_missing_permission_is_denied(sid: str) -> None:
     path, fakes = _path(policy=DefaultPolicyEngine(allowed_permissions=ALL_PERMS - set(PERMS[sid])))
     _assert_denied(_run(path, sid), fakes, "policy-denied:Missing permissions")
 
 
-@pytest.mark.parametrize("sid", REGISTERED)
+@pytest.mark.parametrize("sid", ACTIVE_REGISTERED)
 def test_empty_policy_allowlist_denies_everything(sid: str) -> None:
     path, fakes = _path(policy=DefaultPolicyEngine())
     _assert_denied(_run(path, sid), fakes, "policy-denied")
 
 
-@pytest.mark.parametrize("sid", REGISTERED)
+@pytest.mark.parametrize("sid", ACTIVE_REGISTERED)
 def test_missing_tenant_is_denied(sid: str) -> None:
     path, fakes = _path()
     _assert_denied(_run(path, sid, request=_request(sid, tenant="")), fakes, "tenant-missing")
@@ -172,7 +173,7 @@ def test_missing_workspace_is_denied() -> None:
     _assert_denied(_run(path, REGISTERED[0], workspace_id=""), fakes, "workspace-missing")
 
 
-@pytest.mark.parametrize("sid", [s for s in REGISTERED if TOOL_FOR[s].contract.secrets_required])
+@pytest.mark.parametrize("sid", [s for s in ACTIVE_REGISTERED if TOOL_FOR[s].contract.secrets_required])
 def test_missing_credential_reference_is_denied(sid: str) -> None:
     path, fakes = _path()
     _assert_denied(_run(path, sid, credential_id=None), fakes, "credential-reference-missing")

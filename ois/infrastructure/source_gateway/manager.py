@@ -78,6 +78,8 @@ class CredentialAuthManager:
         client_id: str | None = None,
         token_type: str = "Bearer",
         authenticator: Authenticator | None = None,
+        required_scopes: Iterable[str] = (),
+        expected_provider: str | None = None,
     ) -> AuthRequest:
         if authenticator is None and policy.scheme is AuthScheme.NONE:
             return request
@@ -90,6 +92,8 @@ class CredentialAuthManager:
             scope,
             client_id=client_id,
             token_type=token_type,
+            required_scopes=required_scopes,
+            expected_provider=expected_provider,
         )
         auth = authenticator or authenticator_for(
             policy.scheme,

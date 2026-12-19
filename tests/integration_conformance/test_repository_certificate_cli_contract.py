@@ -17,11 +17,13 @@ def test_application_bootstrap_is_the_canonical_source_registry() -> None:
         "github.rest.user",
         "google.drive.files",
         "meta.graph.me",
+        "notion.api.workspace",
         "sportmonks:football:v3",
     )
     assert registry.spec("github.rest.user").provider == "github"
     assert registry.spec("google.drive.files").provider == "google"
     assert registry.spec("meta.graph.me").provider == "meta"
+    assert registry.spec("notion.api.workspace").provider == "notion"
     assert registry.spec("sportmonks:football:v3").provider == "sportmonks"
 
 

@@ -27,8 +27,11 @@ def test_registered_phase_a_sources_have_structural_conformance_contract() -> No
         "github.rest.user",
         "google.drive.files",
         "meta.graph.me",
+        "notion.api.workspace",
         "sportmonks:football:v3",
     )
     assert callable(registry.get("github.rest.user").ingest)
     assert callable(registry.get("google.drive.files").ingest)
     assert callable(registry.get("meta.graph.me").ingest)
+    assert callable(registry.get("notion.api.workspace").ingest)
+    assert not registry.spec("notion.api.workspace").enabled

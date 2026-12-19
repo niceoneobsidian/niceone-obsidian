@@ -85,13 +85,25 @@ class SourceGateway:
     def _id(self) -> str:
         return str(uuid4())
 
-    def resolve_credential(self, ref: CredentialRef, scope: TenantScope) -> CredentialMaterial:
-        """Resolve tenant-scoped secret material for an authentication strategy."""
+    def resolve_credential(
+        self,
+        ref: CredentialRef,
+        scope: TenantScope,
+        *,
+        required_scopes: tuple[str, ...] = (),
+        expected_provider: str | None = None,
+    ) -> CredentialMaterial:
+        """Resolve provider- and tenant-scoped secret material."""
         if ref.tenant_id != scope.tenant_id:
             raise PermissionError("credential belongs to another tenant")
         if self._auth_manager is None:
             raise RuntimeError("credential resolver is not configured")
-        return self._auth_manager.resolve(ref, scope)
+        return self._auth_manager.resolve(
+            ref,
+            scope,
+            required_scopes=required_scopes,
+            expected_provider=expected_provider,
+        )
 
     def authenticate_request(
         self,
@@ -104,6 +116,8 @@ class SourceGateway:
         client_id: str | None = None,
         token_type: str = "Bearer",
         authenticator: Authenticator | None = None,
+        required_scopes: tuple[str, ...] = (),
+        expected_provider: str | None = None,
     ) -> AuthRequest:
         """Authenticate a request through the central credential boundary."""
         if self._auth_manager is None:
@@ -116,6 +130,8 @@ class SourceGateway:
             client_id=client_id,
             token_type=token_type,
             authenticator=authenticator,
+            required_scopes=required_scopes,
+            expected_provider=expected_provider,
         )
 
     def rate_limit_configured(self, *, source_type: str = "", source_id: str = "") -> bool:
@@ -142,7 +158,11 @@ class SourceGateway:
 
         credential_verified = False
         if request.credential and self._auth_manager:
-            self.resolve_credential(request.credential, scope)
+            self.resolve_credential(
+                request.credential,
+                scope,
+                required_scopes=request.credential.scopes,
+            )
             credential_verified = True
 
         rate_key = f"{request.tenant_id}:{request.workspace_id}:{request.source_id}"

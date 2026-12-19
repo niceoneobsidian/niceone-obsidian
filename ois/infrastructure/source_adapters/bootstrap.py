@@ -16,6 +16,7 @@ from ois.integration.conformance_metadata import (
 from ois.integrations.github import GitHubSource
 from ois.integrations.google import GoogleDriveSource
 from ois.integrations.meta import MetaFacebookSource
+from ois.integrations.notion import NOTION_SOURCE_ID, NotionWorkspaceSource
 
 from .base import SourceAdapterRegistry
 from .sportmonks import SportmonksFootballAdapter
@@ -91,6 +92,147 @@ def _http_provider_conformance(
     )
 
 
+def _notion_provider_conformance() -> ProviderConformanceMetadata:
+    """Expose partial Notion evidence without implying provider readiness."""
+    return ProviderConformanceMetadata(
+        source_id=NOTION_SOURCE_ID,
+        claims={
+            "ADAPTER": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/adapter.py", "ois/integrations/notion/source.py"),
+                "Notion Public API and evidence-source adapter contracts are implemented.",
+            ),
+            "REGISTRATION": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/infrastructure/source_adapters/bootstrap.py",),
+                "Notion source is registered in the canonical registry but remains disabled.",
+            ),
+            "CAPABILITY": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/registry.py",),
+                "Canonical Notion operation contracts are declared.",
+            ),
+            "TOOL": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/registry.py",),
+                "Notion tool contracts are declared in a provider-specific ToolRegistry.",
+            ),
+            "AUTH": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "ois/integrations/notion/client.py",
+                    "ois/infrastructure/source_gateway/manager.py",
+                ),
+                "Public API requests use CredentialAuthManager with provider and scope checks.",
+            ),
+            "CREDENTIAL": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "ois/integrations/notion/contracts.py",
+                    "ois/infrastructure/source_gateway/credentials.py",
+                ),
+                "Operation context carries a typed tenant-bound Notion CredentialRef.",
+            ),
+            "SCOPES": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/registry.py",),
+                "OIS permissions and Notion connection capabilities are declared separately.",
+            ),
+            "POLICY": ConformanceEvidence(
+                "UNKNOWN",
+                note=(
+                    "Kernel capability execution and exact approval "
+                    "verification remain in progress."
+                ),
+            ),
+            "RATE LIMIT": ConformanceEvidence(
+                "UNKNOWN",
+                note="Provider-specific proactive rate-limit policy is not yet integrated.",
+            ),
+            "RETRY": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/client.py",),
+                "Bounded retries are limited to idempotent read operations and honor Retry-After.",
+            ),
+            "TIMEOUT": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/integrations/notion/client.py",),
+                "Notion transport uses a bounded positive request timeout.",
+            ),
+            "IDEMPOTENCY": ConformanceEvidence(
+                "UNKNOWN",
+                note=(
+                    "External mutation idempotency and ambiguous-outcome "
+                    "reconciliation remain gated."
+                ),
+            ),
+            "EVENTS": ConformanceEvidence(
+                "N/A",
+                note="Webhook/event ingestion is outside the initial NCEP implementation scope.",
+            ),
+            "PROVENANCE": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "ois/integrations/notion/source.py",
+                    "ois/infrastructure/source_gateway/contracts.py",
+                ),
+                "Workspace observations carry provider, endpoint, request and resource provenance.",
+            ),
+            "EVIDENCE": ConformanceEvidence(
+                "IMPLEMENTED",
+                ("ois/infrastructure/source_gateway/gateway.py",),
+                "Notion source observations are persisted through the canonical SourceGateway.",
+            ),
+            "STRUCTURAL TEST": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "tests/integrations/notion/test_contracts.py",
+                    "tests/integrations/notion/test_registry.py",
+                ),
+                "Provider contract and registry structure tests are present.",
+            ),
+            "CONTRACT TEST": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "tests/integrations/notion/test_client.py",
+                    "tests/integrations/notion/test_source.py",
+                    "tests/integrations/notion/test_adapter.py",
+                    "tests/integrations/notion/test_agent_skills.py",
+                ),
+                "Offline provider and adapter contract tests are present.",
+            ),
+            "LIVE TEST": ConformanceEvidence(
+                "UNKNOWN",
+                note="Disposable-workspace live tests have not yet been implemented or run.",
+            ),
+            "E2E TEST": ConformanceEvidence(
+                "UNKNOWN",
+                note="End-to-end OIS capability execution is not yet wired.",
+            ),
+            "NEGATIVE TEST": ConformanceEvidence(
+                "IMPLEMENTED",
+                (
+                    "tests/integrations/notion/test_client.py",
+                    "tests/integrations/notion/test_source.py",
+                    "tests/integrations/notion/test_agent_skills.py",
+                ),
+                (
+                    "Offline tests cover disabled access, scope failures, malformed responses "
+                    "and unsafe archives."
+                ),
+            ),
+            "CI GATE": ConformanceEvidence(
+                "UNKNOWN",
+                note="The complete NCEP test set has not yet passed the final CI gates.",
+            ),
+            "PRODUCTION VERIFICATION": ConformanceEvidence(
+                "UNKNOWN",
+                note="Provider remains DISABLED_GATED; no production verification is claimed.",
+            ),
+        },
+    )
+
+
 def build_application_source_adapter_registry() -> SourceAdapterRegistry:
     """Build the canonical registry for structurally governed source adapters."""
     registry = SourceAdapterRegistry()
@@ -136,6 +278,14 @@ def build_application_source_adapter_registry() -> SourceAdapterRegistry:
             MetaFacebookSource.source_id,
             "ois/integrations/meta/source.py",
         ),
+    )
+
+
+    notion = NotionWorkspaceSource()
+    registry.register(
+        notion,
+        notion.spec(),
+        conformance=_notion_provider_conformance(),
     )
 
     sportmonks = SportmonksFootballAdapter()
