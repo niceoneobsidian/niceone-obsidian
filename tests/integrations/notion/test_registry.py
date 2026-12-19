@@ -14,9 +14,9 @@ def test_notion_registries_expose_thirteen_unique_contracts() -> None:
     tools = build_notion_tool_registry()
 
     assert len(NOTION_OPERATIONS) == 13
-    assert len(capabilities.list()) == 14
-    assert len(tools.list()) == 14
-    assert len({item.operation.capability_id for item in NOTION_OPERATIONS}) == 14
+    assert len(capabilities.list()) == 13
+    assert len(tools.list()) == 13
+    assert len({item.operation.capability_id for item in NOTION_OPERATIONS}) == 13
 
 
 def test_capability_and_tool_contracts_have_matching_security_semantics() -> None:
