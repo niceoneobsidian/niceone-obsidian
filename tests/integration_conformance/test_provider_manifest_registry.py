@@ -48,8 +48,8 @@ def _failures(mdir: Path) -> tuple[str, ...]:
     return validate_provider_manifests(ROOT, REGISTRY, mdir)
 
 
-def test_registry_has_four_providers_each_with_a_manifest_file() -> None:
-    assert len(IDS) == 4
+def test_registry_has_five_providers_each_with_a_manifest_file() -> None:
+    assert len(IDS) == 5
     for sid in IDS:
         assert FILES[sid].is_file(), sid
 
