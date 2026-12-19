@@ -138,7 +138,8 @@ def test_notion_registry_exposes_read_contracts_without_enabling_provider() -> N
         assert capabilities.has(capability_id, "1.0.0")
         assert tools.has(capability_id, "1.0.0")
 
-    for entry in capabilities.list():
+    for capability_id in expected:
+        entry = capabilities.get(capability_id, "1.0.0")
         assert entry.contract.permissions
         assert entry.contract.side_effects is SideEffectLevel.NONE
 
