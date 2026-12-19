@@ -3,7 +3,7 @@ from ois.integrations.notion.capabilities import (
     build_notion_spine,
     submit_notion_operation,
 )
-from ois.integrations.notion.contracts import NotionApiResponse, NotionOperationContext
+from ois.integrations.notion.contracts import NotionApiResponse
 
 
 class FakeAdapter:
