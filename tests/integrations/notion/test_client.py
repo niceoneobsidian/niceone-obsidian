@@ -231,14 +231,17 @@ def test_authentication_and_provider_errors_are_sanitized():
 
 def test_mutations_are_rejected_until_approval_verifier_is_integrated():
     transport = FakeTransport([])
-    client = _client(transport)
+    client = _client(transport, write_enabled=True)
     create = next(
         item.operation
         for item in NOTION_OPERATIONS
         if item.operation.capability_id == "provider.notion.pages.create"
     )
     with pytest.raises(PermissionError, match="approval verifier"):
-        client.request(create, context=_context(permissions=("notion.pages.write",)))
+        client.request(
+            create,
+            context=_context(permissions=("notion.pages.write", "notion.pages.read")),
+        )
     assert transport.requests == []
 
 
