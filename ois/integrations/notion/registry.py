@@ -66,6 +66,11 @@ class NotionToolContract(ToolContract):
 
     source_id: str = NOTION_SOURCE_ID
 
+    @property
+    def contract(self) -> ToolContract:
+        """Expose the contract through the executable registry binding interface."""
+        return self
+
 
 @dataclass(frozen=True)
 class NotionOperationDescriptor:
@@ -131,7 +136,7 @@ def _descriptor(
         version="1.0.0",
         description=f"Governed Notion {'write' if write else 'read'} operation: {suffix}.",
         risk_level=risk,
-        permissions=(permission,),
+        permissions=permissions,
         allowed_domains=("integration",),
         timeout_seconds=20.0,
         max_retries=retries,
@@ -143,7 +148,7 @@ def _descriptor(
         version="1.0.0",
         description=capability.description,
         risk_level=risk,
-        permissions=(permission,),
+        permissions=permissions,
         allowed_domains=("integration",),
         timeout_seconds=20.0,
         max_retries=retries,
