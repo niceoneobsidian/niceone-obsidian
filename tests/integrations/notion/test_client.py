@@ -36,11 +36,20 @@ class FakeTransport:
         return response
 
 
-def _client(transport, *, enabled=True, read_enabled=True, sleep=None, workspace="workspace-a"):
+def _client(
+    transport,
+    *,
+    enabled=True,
+    read_enabled=True,
+    write_enabled=False,
+    sleep=None,
+    workspace="workspace-a",
+):
     config = NotionProviderConfig(
         enabled=enabled,
         certificate_status="VERIFIED",
         read_enabled=read_enabled,
+        write_enabled=write_enabled,
         tenant_id="tenant-a",
         workspace_id=workspace,
     )
