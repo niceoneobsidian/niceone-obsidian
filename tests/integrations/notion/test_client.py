@@ -282,7 +282,11 @@ def test_source_gateway_rejects_wrong_provider_and_missing_connection_capability
     gateway = SourceGateway(
         credentials=InMemoryCredentialResolver({"notion-token": "secret-token"})
     )
-    request = AuthRequest(method="GET", url="https://api.notion.com/v1/pages/page-1")
+    request = AuthRequest(
+        method="GET",
+        url="https://api.notion.com/v1/pages/page-1",
+        headers={},
+    )
     credential = CredentialRef(
         "notion-token",
         "tenant-a",
