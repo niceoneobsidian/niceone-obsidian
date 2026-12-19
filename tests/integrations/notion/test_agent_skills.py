@@ -146,7 +146,7 @@ def test_upload_skill_uses_multipart_and_existing_skill_page_route():
         ]
     )
     skills = NotionAgentSkillsClient(client)
-    context = object()
+    context = _context()
     prepared = skills.prepare_skill_upload("skill-page-1", _skill_files(), context=context)
     result = skills.upload_skill(prepared, context=context)
 
@@ -197,7 +197,7 @@ def test_plugin_download_validates_plugin_manifest():
         ]
     )
     skills = NotionAgentSkillsClient(client, downloader=FakeDownloader(archive))
-    result = skills.download_plugin("plugin-1", context=object())
+    result = skills.download_plugin("plugin-1", context=_context())
     assert result.version_id == "d" * 64
     assert "plugin.json" in result.files
 
@@ -218,7 +218,7 @@ def test_plugin_download_rejects_invalid_manifest_json():
     )
     skills = NotionAgentSkillsClient(client, downloader=FakeDownloader(archive))
     with pytest.raises(ValueError, match="valid UTF-8 JSON"):
-        skills.download_plugin("plugin-1", context=object())
+        skills.download_plugin("plugin-1", context=_context())
 
 
 
@@ -249,6 +249,6 @@ def test_agent_skill_version_id_is_treated_as_opaque():
     )
     result = NotionAgentSkillsClient(client).get_skill_directory(
         "skill-page-1",
-        context=object(),
+        context=_context(),
     )
     assert result.version_id == "notion-version-2026-12-01"
