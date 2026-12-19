@@ -11,7 +11,8 @@ from ois.integrations.notion.agent_skills import (
     build_skill_archive,
     read_safe_tar_gz,
 )
-from ois.integrations.notion.contracts import NotionApiResponse
+from ois.infrastructure.source_gateway.credentials import CredentialRef
+from ois.integrations.notion.contracts import NotionApiResponse, NotionOperationContext
 
 
 class FakeClient:
@@ -25,6 +26,26 @@ class FakeClient:
 
     def compute_approval_digest(self, **kwargs):
         return hashlib.sha256(kwargs["raw_body"]).hexdigest()
+
+
+def _context():
+    return NotionOperationContext(
+        tenant_id="tenant-a",
+        workspace_id="workspace-a",
+        actor_id="test-agent",
+        credential_ref=CredentialRef(
+            "notion-token",
+            "tenant-a",
+            "notion",
+            ("read_content", "insert_content", "update_content"),
+        ),
+        correlation_id="notion-agent-skills-test",
+        permission_scopes=(
+            "notion.plugins.read",
+            "notion.skills.read",
+            "notion.skills.write",
+        ),
+    )
 
 
 def _skill_files():
@@ -95,7 +116,7 @@ def test_plugin_and_skill_directory_routes_use_official_api_contracts():
     )
     skills = NotionAgentSkillsClient(client)
     plugins = NotionPluginClient(skills)
-    context = object()
+    context = _context()
 
     listed = plugins.list_plugins(context=context)
     plugin = plugins.get_plugin_directory("plugin-1", context=context)
