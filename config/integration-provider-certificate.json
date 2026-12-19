@@ -105,12 +105,17 @@
     },
     {
       "id": "notion", "env_flag": "NOTION_ENABLED", "status": "DISABLED_GATED",
-      "adapter": "not implemented while disabled", "source_id": "not-active", "tool_registry": "not-active while NOTION_ENABLED=false",
-      "capability_registry": "not-active while NOTION_ENABLED=false", "auth": "NOTION_CREDENTIAL_REF reserved; no materialization",
-      "scopes": "not-active", "policy": "OIS_FAIL_CLOSED + INTEGRATIONS_ALLOW_UNREGISTERED_PROVIDERS=false",
-      "retry": "OIS_HTTP_RETRY_* after activation", "rate_limit": "OIS_RATE_LIMITING_ENABLED; no provider bucket while disabled",
-      "idempotency": "OIS_IDEMPOTENCY_ENABLED; no external operation while disabled", "tests": "certificate disabled-gate test",
-      "ci": ".github/workflows/p0-conformance.yml", "live": "disabled"
+      "adapter": "ois/integrations/notion/source.py:NotionWorkspaceSource", "source_id": "notion.api.workspace",
+      "tool_registry": "ois/integrations/notion/registry.py:build_notion_tool_registry (provider-specific; not globally enabled)",
+      "capability_registry": "ois/integrations/notion/registry.py:build_notion_capability_registry",
+      "auth": "AuthScheme.BEARER + CredentialAuthManager; no credential materialization while disabled",
+      "scopes": "NotionOperationContext.permission_scopes + CredentialRef.scopes; declared, not live-verified",
+      "policy": "DISABLED_GATED; OIS policy and approval execution conformance remains pending",
+      "retry": "Bounded idempotent read retries; mutation retries disabled",
+      "rate_limit": "Provider-specific rate-limit integration not yet verified; no live requests while disabled",
+      "idempotency": "Read operations idempotent; mutation approval/read-back declared; external idempotency remains unknown",
+      "tests": "tests/integrations/notion/*; offline contract tests only",
+      "ci": ".github/workflows/p0-conformance.yml", "live": "disabled pending certificate verification and live acceptance"
     },
     {
       "id": "slack", "env_flag": "SLACK_ENABLED", "status": "DISABLED_GATED",
