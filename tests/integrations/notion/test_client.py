@@ -168,12 +168,11 @@ def test_public_api_client_encodes_query_values_and_keeps_cursor_opaque():
 
 def test_disabled_provider_and_read_mode_fail_before_network():
     transport = FakeTransport([])
-    disabled = _client(transport, enabled=False)
+    disabled = _client(transport, enabled=False, read_enabled=False)
     with pytest.raises(PermissionError, match="disabled"):
         disabled.request(_page_read(), context=_context())
-    read_disabled = _client(transport, read_enabled=False)
-    with pytest.raises(PermissionError, match="read access is disabled"):
-        read_disabled.request(_page_read(), context=_context())
+    with pytest.raises(ValueError, match="at least one operation mode"):
+        _client(transport, read_enabled=False)
     assert transport.requests == []
 
 
