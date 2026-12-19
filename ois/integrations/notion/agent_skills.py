@@ -206,8 +206,10 @@ def build_skill_archive(files: Mapping[str, bytes]) -> bytes:
     _validate_skill_markdown(normalized[skill_paths[0]])
 
     output = io.BytesIO()
-    with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed:
-        with tarfile.open(fileobj=compressed, mode="w") as tar:
+    with (
+        gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as compressed,
+        tarfile.open(fileobj=compressed, mode="w") as tar,
+    ):
             for path, content in sorted(normalized.items()):
                 info = tarfile.TarInfo(path)
                 info.size = len(content)
