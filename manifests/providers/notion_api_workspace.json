@@ -1,0 +1,83 @@
+{
+  "provider": "notion.api.workspace",
+  "adapter": "ois/integrations/notion/source.py",
+  "registration": "ois.infrastructure.source_adapters.bootstrap:build_application_source_adapter_registry",
+  "capabilities": [
+    "notion.workspace.search"
+  ],
+  "tools": [],
+  "auth": {
+    "schemes": []
+  },
+  "credentials": {
+    "types": []
+  },
+  "scopes": [],
+  "policy": {
+    "actions": []
+  },
+  "reliability": {
+    "rate_limit": null,
+    "retry": null,
+    "timeout_seconds": null,
+    "idempotency": null
+  },
+  "events": [],
+  "evidence": {
+    "required": true,
+    "claims": {
+      "ADAPTER": [
+        "ois/integrations/notion/adapter.py",
+        "ois/integrations/notion/source.py"
+      ],
+      "REGISTRATION": [
+        "ois/infrastructure/source_adapters/bootstrap.py"
+      ],
+      "CAPABILITY": [
+        "ois/integrations/notion/registry.py"
+      ],
+      "TIMEOUT": [
+        "ois/integrations/notion/client.py"
+      ]
+    }
+  },
+  "tests": {
+    "required": [
+      "tests/integrations/notion/test_contracts.py",
+      "tests/integrations/notion/test_registry.py",
+      "tests/integrations/notion/test_client.py",
+      "tests/integrations/notion/test_source.py",
+      "tests/integrations/notion/test_adapter.py",
+      "tests/integrations/notion/test_agent_skills.py"
+    ]
+  },
+  "live": {
+    "mode": "read_only",
+    "allow_writes": false,
+    "verified": false
+  },
+  "unknown": [
+    "tools",
+    "auth_schemes",
+    "credential_types",
+    "scopes",
+    "policy_actions",
+    "rate_limit",
+    "retry",
+    "idempotency",
+    "events"
+  ],
+  "verification": {
+    "declared": true,
+    "live": "UNKNOWN",
+    "e2e": "UNKNOWN",
+    "negative": "UNKNOWN",
+    "production": "UNKNOWN"
+  },
+  "metadata": {
+    "protocol": "rest",
+    "version": "2026-12-01",
+    "derived_from": "SourceSpec, registered ProviderConformanceMetadata and adapter evidence at authoring; enforced by validate_provider_manifests",
+    "status": "DECLARED_FROM_CODE_ONLY"
+  }
+}
